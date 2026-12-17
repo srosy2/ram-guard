@@ -66,7 +66,7 @@ same list in a window.
 
 ## Settings
 
-Open the settings window from the notification, from the list window, or with
+Open the settings window with the "Settings" button in the list window, or with
 `ram-guard --settings`. From the command line:
 
 ```bash
