@@ -12,12 +12,12 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from ram_guard import APP_ID, autostart, memory  # noqa: E402
+from ram_guard import APP_ID, autostart, memory, pause  # noqa: E402
 from ram_guard.config import Settings  # noqa: E402
 from ram_guard.state import log, pid_path  # noqa: E402
 
 NOTIFICATION_ID = "memory"
-PAUSE_SECONDS = 3600
+HOUR = 3600
 
 
 def _load_indicator():
@@ -37,12 +37,14 @@ class RamGuardApp(Gtk.Application):
         self.settings = settings
         self.background = background
         self.open_settings = open_settings
-        self.snooze_until = 0.0
+        self.paused_until = pause.load()
+        self.renotify_at = 0.0
         self.alerting = False
         self.first_activation = True
         self.window = None
         self.settings_dialog = None
         self.indicator = None
+        self.tray_pause_items = []
         self.timer_id: Optional[int] = None
 
     # lifecycle
@@ -53,14 +55,18 @@ class RamGuardApp(Gtk.Application):
         for name, handler in (
             ("show", lambda *_a: self.show_window()),
             ("settings", lambda *_a: self.show_settings()),
-            ("later", lambda *_a: self.snooze(self.settings.snooze)),
-            ("pause-hour", lambda *_a: self.snooze(PAUSE_SECONDS)),
+            ("later", lambda *_a: self.later()),
+            ("resume", lambda *_a: self.resume()),
             ("reload", lambda *_a: self.reload_settings()),
             ("quit", lambda *_a: self.quit()),
         ):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", handler)
             self.add_action(action)
+        # Parameter: seconds to pause, pause.FOREVER_SECONDS for "don't warn again".
+        pause_action = Gio.SimpleAction.new("pause", GLib.VariantType.new("x"))
+        pause_action.connect("activate", lambda _a, value: self.pause(value.get_int64()))
+        self.add_action(pause_action)
         for signum in (signal.SIGTERM, signal.SIGINT):
             GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signum, self._on_signal)
         try:
@@ -76,6 +82,9 @@ class RamGuardApp(Gtk.Application):
             f"psi>{s.psi_threshold if s.psi_enabled else 'off'} "
             f"interval={s.interval}s snooze={s.snooze}s"
         )
+        paused = pause.describe(self.paused_until)
+        if paused:
+            log(paused)
         self._schedule()
         self.check()
 
@@ -140,14 +149,15 @@ class RamGuardApp(Gtk.Application):
                 self.alerting = False
                 log("memory back to normal")
             return
-        if window_visible or time.time() < self.snooze_until:
+        now = time.time()
+        if window_visible or now < self.paused_until or now < self.renotify_at:
             return
         if not self.alerting:
             log("alert: " + "; ".join(reasons) + f" ({memory.summary(snap)})")
         self.alerting = True
         self._notify(snap, reasons)
         # Re-notify after the snooze period if the notification is simply ignored.
-        self.snooze_until = time.time() + self.settings.snooze
+        self.renotify_at = now + self.settings.snooze
 
     def _notify(self, snap: memory.Snapshot, reasons) -> None:
         notification = Gio.Notification.new("Memory is running low")
@@ -156,17 +166,42 @@ class RamGuardApp(Gtk.Application):
         notification.set_icon(Gio.ThemedIcon.new("dialog-warning"))
         notification.set_priority(Gio.NotificationPriority.URGENT)
         notification.set_default_action("app.show")
+        # GNOME shows at most three buttons; dismissing the notification acts as "Later".
         notification.add_button("Show apps", "app.show")
-        notification.add_button("Later", "app.later")
-        notification.add_button("Pause 1 hour", "app.pause-hour")
+        notification.add_button_with_target("Pause 1 hour", "app.pause", GLib.Variant("x", HOUR))
+        notification.add_button_with_target(
+            "Don't warn again", "app.pause", GLib.Variant("x", pause.FOREVER_SECONDS)
+        )
         self.send_notification(NOTIFICATION_ID, notification)
 
-    def snooze(self, seconds: int) -> None:
-        self.snooze_until = time.time() + seconds
+    def pause(self, seconds: int) -> None:
+        """Pause warnings; seconds < 0 means until resumed."""
+        self.paused_until = pause.pause_for(seconds)
         self.withdraw_notification(NOTIFICATION_ID)
+        self.alerting = False
         if self.window is not None:
             self.window.hide()
-        log(f"snoozed for {seconds} s")
+        self._update_indicator()
+
+    def later(self) -> None:
+        """Hide the warning for the snooze period, without shortening a longer pause."""
+        if self.paused_until - time.time() > self.settings.snooze:
+            if self.window is not None:
+                self.window.hide()
+            return
+        self.pause(self.settings.snooze)
+
+    def resume(self) -> None:
+        pause.resume()
+        self.paused_until = 0.0
+        self.renotify_at = 0.0
+        self._update_indicator()
+        if self.window is not None and self.window.get_visible():
+            self.window.update_pause()
+        self.check()
+
+    def is_paused(self) -> bool:
+        return time.time() < self.paused_until
 
     # windows
 
@@ -199,13 +234,21 @@ class RamGuardApp(Gtk.Application):
         self.settings = settings
         if interval_changed:
             self._schedule()
-        self.snooze_until = 0.0
+        self.renotify_at = 0.0
         log("settings applied")
         self.check()
 
     def reload_settings(self) -> None:
+        """Re-read settings and the pause state (the CLI changes both on disk)."""
         from ram_guard import config
 
+        self.paused_until = pause.load()
+        if self.is_paused():
+            self.withdraw_notification(NOTIFICATION_ID)
+            self.alerting = False
+        self._update_indicator()
+        if self.window is not None and self.window.get_visible():
+            self.window.update_pause()
         self.apply_settings(config.load())
 
     # tray
@@ -215,15 +258,20 @@ class RamGuardApp(Gtk.Application):
         if module is None:
             return
         menu = Gtk.Menu()
-        for label, action in (
-            ("Show apps", "show"),
-            ("Settings", "settings"),
-            ("Pause 1 hour", "pause-hour"),
-            ("Quit", "quit"),
+        self.tray_pause_items = []
+        for label, action, value in (
+            ("Show apps", "show", None),
+            ("Settings", "settings", None),
+            ("Pause 1 hour", "pause", GLib.Variant("x", HOUR)),
+            ("Don't warn again", "pause", GLib.Variant("x", pause.FOREVER_SECONDS)),
+            ("Resume warnings", "resume", None),
+            ("Quit", "quit", None),
         ):
             item = Gtk.MenuItem.new_with_label(label)
-            item.connect("activate", lambda _item, name=action: self.activate_action(name, None))
+            item.connect("activate", lambda _item, name=action, v=value: self.activate_action(name, v))
             menu.append(item)
+            if action in ("pause", "resume"):
+                self.tray_pause_items.append((action, item))
         menu.show_all()
         indicator = module.Indicator.new(
             APP_ID, "utilities-system-monitor", module.IndicatorCategory.APPLICATION_STATUS
@@ -232,6 +280,14 @@ class RamGuardApp(Gtk.Application):
         indicator.set_title("RAM Guard")
         indicator.set_menu(menu)
         self.indicator = indicator
+        self._update_indicator()
+
+    def _update_indicator(self) -> None:
+        if self.indicator is None:
+            return
+        paused = self.is_paused()
+        for action, item in self.tray_pause_items:
+            item.set_visible(paused if action == "resume" else not paused)
 
 
 def is_running() -> bool:

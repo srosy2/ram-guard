@@ -10,9 +10,9 @@ import gi
 import psutil
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from ram_guard import config, memory, swap  # noqa: E402
+from ram_guard import config, memory, pause, swap  # noqa: E402
 from ram_guard.apps import App, collect_apps  # noqa: E402
 from ram_guard.killer import close_pids  # noqa: E402
 from ram_guard.memory import format_bytes  # noqa: E402
@@ -45,6 +45,18 @@ class ListWindow(Gtk.ApplicationWindow):
         self.heading = Gtk.Label(xalign=0)
         self.heading.set_line_wrap(True)
         outer.pack_start(self.heading, False, False, 0)
+
+        self.pause_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.pause_bar.set_no_show_all(True)
+        self.pause_label = Gtk.Label(xalign=0)
+        self.pause_label.show()
+        resume = Gtk.Button.new_with_label("Resume warnings")
+        resume.get_style_context().add_class("suggested-action")
+        resume.connect("clicked", lambda _b: self.app.resume())
+        resume.show()
+        self.pause_bar.pack_start(self.pause_label, True, True, 0)
+        self.pause_bar.pack_end(resume, False, False, 0)
+        outer.pack_start(self.pause_bar, False, False, 0)
 
         self.swap_hint = Gtk.Label(xalign=0)
         self.swap_hint.set_line_wrap(True)
@@ -82,7 +94,8 @@ class ListWindow(Gtk.ApplicationWindow):
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.settings_button = Gtk.Button.new_with_label("Settings")
         self.refresh_button = Gtk.Button.new_with_label("Refresh")
-        self.later_button = Gtk.Button.new_with_label("Later")
+        self.later_button = Gtk.MenuButton(label="Pause")
+        self.later_button.set_menu_model(self._pause_menu())
         self.close_button = Gtk.Button.new_with_label("Close selected")
         self.close_button.get_style_context().add_class("destructive-action")
         self.free_swap_button = Gtk.Button.new_with_label("Free swap")
@@ -90,7 +103,6 @@ class ListWindow(Gtk.ApplicationWindow):
         self.free_swap_button.connect("clicked", self._on_free_swap)
         self.settings_button.connect("clicked", lambda _b: self.app.show_settings())
         self.refresh_button.connect("clicked", self._on_refresh)
-        self.later_button.connect("clicked", lambda _b: self.app.snooze(self.app.settings.snooze))
         self.close_button.connect("clicked", self._on_close)
         buttons.pack_start(self.settings_button, False, False, 0)
         buttons.pack_start(self.free_swap_button, False, False, 0)
@@ -100,6 +112,27 @@ class ListWindow(Gtk.ApplicationWindow):
 
         outer.show_all()
 
+    def _pause_menu(self) -> Gio.Menu:
+        menu = Gio.Menu()
+        minutes = max(1, round(self.app.settings.snooze / 60))
+        menu.append(f"Later ({minutes} min)", "app.later")
+        for hours in (1, 3, 8):
+            item = Gio.MenuItem.new(f"{hours} hour" + ("s" if hours > 1 else ""), None)
+            item.set_action_and_target_value("app.pause", GLib.Variant("x", hours * 3600))
+            menu.append_item(item)
+        forever = Gio.MenuItem.new("Don't warn again", None)
+        forever.set_action_and_target_value("app.pause", GLib.Variant("x", pause.FOREVER_SECONDS))
+        menu.append_item(forever)
+        return menu
+
+    def update_pause(self) -> None:
+        text = pause.describe(self.app.paused_until)
+        if text and self.app.paused_until == pause.FOREVER:
+            text += " RAM Guard keeps running; you can still open this list."
+        self.pause_label.set_text(text or "")
+        self.pause_bar.set_visible(bool(text))
+        self.later_button.set_visible(not text)
+
     def update_heading(self, snap: memory.Snapshot, reasons: List[str]) -> None:
         title = "; ".join(reasons) if reasons else "Memory is OK"
         self.heading.set_markup(
@@ -108,6 +141,7 @@ class ListWindow(Gtk.ApplicationWindow):
         )
         self.set_title(f"RAM Guard — {title}")
         self._update_swap(snap)
+        self.update_pause()
 
     def _update_swap(self, snap: memory.Snapshot) -> None:
         if not snap.swap_total or snap.swap_used == 0:
@@ -150,7 +184,7 @@ class ListWindow(Gtk.ApplicationWindow):
         self.status.set_text("Tick the applications you can close.")
 
     def _on_delete(self, _widget, _event) -> bool:
-        self.app.snooze(self.app.settings.snooze)
+        self.app.later()
         return True
 
     def _on_toggled(self, _renderer, path: str) -> None:

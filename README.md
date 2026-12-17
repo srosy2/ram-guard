@@ -16,8 +16,11 @@ kills anything on its own.
   RAM with one button when there is room for it (see "Swap").
 - Closes gently: SIGTERM first, SIGKILL only after 5 seconds. The window does
   not freeze while it waits.
-- Notifications with "Show apps", "Later" and "Pause 1 hour" buttons. Works on
-  X11 and Wayland.
+- Notifications with "Show apps", "Pause 1 hour" and "Don't warn again"
+  buttons; a dismissed notification comes back after 5 minutes. Works on X11
+  and Wayland.
+- Pause warnings for 1, 3 or 8 hours, or turn them off until you resume them;
+  the pause survives a restart (see "Pausing warnings").
 
 ## How it differs from earlyoom, systemd-oomd and nohang
 
@@ -88,6 +91,25 @@ A running monitor picks up saved settings immediately. Settings live in
 | `psi_enabled`, `psi_threshold` | true, 15 | 1–100 % of time stalled |
 | `interval` | 5 | 1–3600 s |
 | `snooze` ("Later") | 300 | 0–86400 s |
+
+## Pausing warnings
+
+- In the notification: **Pause 1 hour** or **Don't warn again**.
+- In the list window, the **Pause** menu: Later (the snooze time, 5 minutes by
+  default), 1 hour, 3 hours, 8 hours, Don't warn again. While warnings are
+  paused, the window shows until when, with a **Resume warnings** button.
+- From the command line:
+
+```bash
+ram-guard --pause 1h        # also 30m, 8h, 2d
+ram-guard --pause forever   # don't warn again
+ram-guard --resume
+```
+
+The pause is stored in `~/.local/state/ram-guard/paused-until` and survives a
+restart and a reboot. "Don't warn again" does not stop RAM Guard: you can still
+open the list with `ram-guard`, and `ram-guard --list` reminds you that warnings
+are off.
 
 ## Swap
 

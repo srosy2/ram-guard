@@ -35,6 +35,17 @@ def _ranged(key: str, kind):
     return parse
 
 
+def _duration(text: str) -> int:
+    from ram_guard.pause import parse_duration
+
+    try:
+        return parse_duration(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"not a duration: {text} (examples: 30m, 1h, 2d, forever)"
+        ) from None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ram-guard",
@@ -49,6 +60,13 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_argument("--background", action="store_true", help="start the monitor without showing a window (used by autostart)")
     actions.add_argument("--settings", action="store_true", help="open the settings window")
     actions.add_argument("--install-autostart", action="store_true", help="start at login and start now; no root needed")
+    actions.add_argument(
+        "--pause",
+        type=_duration,
+        metavar="DURATION",
+        help="stop warning for a while: 30m, 1h, 8h, 2d; or 'forever' (until --resume)",
+    )
+    actions.add_argument("--resume", action="store_true", help="turn warnings back on after --pause")
     actions.add_argument("--uninstall", action="store_true", help="stop the monitor and remove autostart")
     actions.add_argument("--purge", action="store_true", help="with --uninstall: also delete settings and log")
     tuning = parser.add_argument_group("settings (for this run; add --save to keep them)")
@@ -86,6 +104,11 @@ def print_list(settings: config.Settings) -> None:
     if snap.psi_some_avg10 is not None:
         print("Memory pressure (PSI some avg10): {value:.1f}%".format(value=snap.psi_some_avg10))
     print("Warning: {reasons}".format(reasons="; ".join(reasons)) if reasons else "Status: OK")
+    from ram_guard import pause
+
+    paused = pause.describe(pause.load())
+    if paused:
+        print(paused + " Turn them back on with: ram-guard --resume")
     for hint in swap_hints(snap):
         print(hint)
     print()
@@ -95,6 +118,23 @@ def print_list(settings: config.Settings) -> None:
     for app in apps:
         swapped = memory.format_bytes(app.swap) if app.swap >= 1024 ** 2 else "-"
         print(f"{app.name:<{width}}  {len(app.pids):>9}  {memory.format_bytes(app.memory):>9}  {swapped:>9}")
+
+
+def change_pause(seconds: Optional[int]) -> None:
+    """Pause (seconds, or FOREVER_SECONDS) or resume (None) warnings and tell the running monitor."""
+    from ram_guard import pause
+
+    if seconds is None:
+        pause.resume()
+        print("Warnings are on.")
+    else:
+        print(pause.describe(pause.pause_for(seconds)))
+        if seconds == pause.FOREVER_SECONDS:
+            print("Turn them back on with: ram-guard --resume")
+    if _gui_available():
+        from ram_guard.app import remote_action
+
+        remote_action("reload")
 
 
 def swap_hints(snap) -> List[str]:
@@ -144,7 +184,13 @@ def main(argv: Optional[List[str]] = None) -> None:
     args = parser.parse_args(argv)
     if args.purge and not args.uninstall:
         parser.error("--purge works only together with --uninstall")
+    if args.pause is not None and args.resume:
+        parser.error("use either --pause or --resume")
     changed = apply_overrides(settings, args)
+
+    if args.pause is not None or args.resume:
+        change_pause(args.pause)
+        return
 
     if args.list:
         print_list(settings)

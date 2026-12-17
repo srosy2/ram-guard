@@ -16,6 +16,7 @@ ram-guard --list                                     # verify; closes nothing
 - If `pipx` puts the binary in `~/.local/bin` and it is not on PATH, run
   `pipx ensurepath` and open a new terminal.
 - To change the warning limit: `ram-guard --threshold 80 --save` (50–99).
+- To silence warnings: `ram-guard --pause 1h` (or `forever`); undo with `ram-guard --resume`.
 - To remove: `ram-guard --uninstall --purge && pipx uninstall ram-guard`.
 - Never run `ram-guard` to close applications on the user's behalf; closing is
   always an explicit choice in the window.
