@@ -15,10 +15,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build translations
-        run: |
-          sudo apt-get update && sudo apt-get install -y gettext
-          msgfmt --check -o src/ram_guard/locale/ru/LC_MESSAGES/ram-guard.mo po/ru.po
       - name: Check version matches tag
         run: |
           version=$(python -c "import re; print(re.search(r'__version__ = \"(.+)\"', open('src/ram_guard/__init__.py').read()).group(1))")

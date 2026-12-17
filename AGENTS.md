@@ -22,19 +22,11 @@ ram-guard --list                                     # verify; closes nothing
 
 ## Working on the code
 
-- Layout: `src/ram_guard/` (package), `tests/` (pytest, no GTK needed),
-  `po/` (translations).
+- Layout: `src/ram_guard/` (package), `tests/` (pytest, no GTK needed).
 - GTK is imported only in `app.py` and `ui.py`; keep `cli.py --list`, `config`,
   `memory`, `apps`, `killer` importable without GTK.
 - Checks: `ruff check src tests` and `python -m pytest`.
-- Strings are English and wrapped in `_()`. After changing them:
-
-  ```bash
-  xgettext -L Python --from-code=UTF-8 -k_ --package-name=ram-guard -o po/ram-guard.pot src/ram_guard/*.py
-  # add translations to RU in po/make_ru.py, then:
-  python3 po/make_ru.py
-  msgfmt --check -o src/ram_guard/locale/ru/LC_MESSAGES/ram-guard.mo po/ru.po
-  ```
+- The interface is English only; there is no translation layer.
 
 - Release: bump `__version__` in `src/ram_guard/__init__.py`, push tag `vX.Y.Z`;
   `.github/workflows/release.yml` builds, publishes to PyPI and attaches

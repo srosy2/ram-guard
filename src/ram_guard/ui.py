@@ -14,7 +14,6 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from ram_guard import config, memory  # noqa: E402
 from ram_guard.apps import App, collect_apps  # noqa: E402
-from ram_guard.i18n import _  # noqa: E402
 from ram_guard.killer import close_pids  # noqa: E402
 from ram_guard.memory import format_bytes  # noqa: E402
 from ram_guard.state import log  # noqa: E402
@@ -55,11 +54,11 @@ class ListWindow(Gtk.ApplicationWindow):
         column.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
         column.set_fixed_width(36)
         tree.append_column(column)
-        name_column = Gtk.TreeViewColumn(_("Application"), Gtk.CellRendererText(), text=1)
+        name_column = Gtk.TreeViewColumn("Application", Gtk.CellRendererText(), text=1)
         name_column.set_expand(True)
         tree.append_column(name_column)
-        tree.append_column(Gtk.TreeViewColumn(_("Processes"), Gtk.CellRendererText(), text=2))
-        mem_column = Gtk.TreeViewColumn(_("Memory"), Gtk.CellRendererText(xalign=1), text=3)
+        tree.append_column(Gtk.TreeViewColumn("Processes", Gtk.CellRendererText(), text=2))
+        mem_column = Gtk.TreeViewColumn("Memory", Gtk.CellRendererText(xalign=1), text=3)
         mem_column.set_alignment(1)
         tree.append_column(mem_column)
 
@@ -73,10 +72,10 @@ class ListWindow(Gtk.ApplicationWindow):
         outer.pack_start(self.status, False, False, 0)
 
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.settings_button = Gtk.Button.new_with_label(_("Settings"))
-        self.refresh_button = Gtk.Button.new_with_label(_("Refresh"))
-        self.later_button = Gtk.Button.new_with_label(_("Later"))
-        self.close_button = Gtk.Button.new_with_label(_("Close selected"))
+        self.settings_button = Gtk.Button.new_with_label("Settings")
+        self.refresh_button = Gtk.Button.new_with_label("Refresh")
+        self.later_button = Gtk.Button.new_with_label("Later")
+        self.close_button = Gtk.Button.new_with_label("Close selected")
         self.close_button.get_style_context().add_class("destructive-action")
         self.settings_button.connect("clicked", lambda _b: self.app.show_settings())
         self.refresh_button.connect("clicked", self._on_refresh)
@@ -90,7 +89,7 @@ class ListWindow(Gtk.ApplicationWindow):
         outer.show_all()
 
     def update_heading(self, snap: memory.Snapshot, reasons: List[str]) -> None:
-        title = "; ".join(reasons) if reasons else _("Memory is OK")
+        title = "; ".join(reasons) if reasons else "Memory is OK"
         self.heading.set_markup(
             f"<b>{GLib.markup_escape_text(title)}</b>\n"
             f"{GLib.markup_escape_text(memory.summary(snap))}"
@@ -104,7 +103,7 @@ class ListWindow(Gtk.ApplicationWindow):
         self.store.clear()
         for row in self.rows:
             self.store.append([False, row.name, len(row.pids), format_bytes(row.memory)])
-        self.status.set_text(_("Tick the applications you can close."))
+        self.status.set_text("Tick the applications you can close.")
 
     def _on_delete(self, _widget, _event) -> bool:
         self.app.snooze(self.app.settings.snooze)
@@ -118,7 +117,7 @@ class ListWindow(Gtk.ApplicationWindow):
         snap = memory.snapshot()
         self.update_heading(snap, memory.alert_reasons(snap, self.app.settings))
         self.refresh()
-        self.status.set_text(_("List updated."))
+        self.status.set_text("List updated.")
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -128,10 +127,10 @@ class ListWindow(Gtk.ApplicationWindow):
     def _on_close(self, _button) -> None:
         selected = [row for index, row in enumerate(self.rows) if self.store[index][0]]
         if not selected:
-            self.status.set_text(_("Nothing selected."))
+            self.status.set_text("Nothing selected.")
             return
         self._set_busy(True)
-        self.status.set_text(_("Closing selected applications…"))
+        self.status.set_text("Closing selected applications…")
         names = ", ".join(row.name for row in selected)
         pids = [pid for row in selected for pid in row.pids]
         estimate = sum(row.memory for row in selected)
@@ -148,13 +147,13 @@ class ListWindow(Gtk.ApplicationWindow):
 
     def _on_closed(self, names: str, closed: List[int], failed: List[int], freed: int) -> bool:
         if closed and not failed:
-            message = _("Closed: {names}. Freed {size}.").format(names=names, size=format_bytes(freed))
+            message = "Closed: {names}. Freed {size}.".format(names=names, size=format_bytes(freed))
         elif closed:
-            message = _("Closed: {names}. Freed {size}. Some processes could not be stopped.").format(
+            message = "Closed: {names}. Freed {size}. Some processes could not be stopped.".format(
                 names=names, size=format_bytes(freed)
             )
         else:
-            message = _("Could not close: {names}.").format(names=names)
+            message = "Could not close: {names}.".format(names=names)
         log(message)
         self._set_busy(False)
         snap = memory.snapshot()
@@ -173,11 +172,11 @@ def _spin(key: str, value: float, step: float = 1) -> Gtk.SpinButton:
 
 class SettingsDialog(Gtk.Dialog):
     def __init__(self, app, parent=None) -> None:
-        super().__init__(title=_("RAM Guard settings"), transient_for=parent, modal=False)
+        super().__init__(title="RAM Guard settings", transient_for=parent, modal=False)
         self.app = app
         self.set_icon_name("preferences-system")
-        self.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
-        save = self.add_button(_("Save"), Gtk.ResponseType.OK)
+        self.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        save = self.add_button("Save", Gtk.ResponseType.OK)
         save.get_style_context().add_class("suggested-action")
         self.connect("response", self._on_response)
         self.total = psutil.virtual_memory().total
@@ -188,7 +187,7 @@ class SettingsDialog(Gtk.Dialog):
         self.get_content_area().add(grid)
 
         row = 0
-        grid.attach(Gtk.Label(label=_("Warn when RAM is above"), xalign=0), 0, row, 2, 1)
+        grid.attach(Gtk.Label(label="Warn when RAM is above", xalign=0), 0, row, 2, 1)
         row += 1
         low, high = config.RANGES["ram_threshold"]
         self.ram_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, low, high, 1)
@@ -205,7 +204,7 @@ class SettingsDialog(Gtk.Dialog):
         self._update_ram_label(self.ram_scale)
 
         row += 1
-        self.swap_check = Gtk.CheckButton.new_with_label(_("Also warn when swap is above, %"))
+        self.swap_check = Gtk.CheckButton.new_with_label("Also warn when swap is above, %")
         self.swap_check.set_active(current.swap_enabled)
         self.swap_spin = _spin("swap_threshold", current.swap_threshold)
         self.swap_check.connect("toggled", lambda b: self.swap_spin.set_sensitive(b.get_active()))
@@ -215,43 +214,35 @@ class SettingsDialog(Gtk.Dialog):
 
         row += 1
         self.psi_check = Gtk.CheckButton.new_with_label(
-            _("Also warn when the system waits for memory more than, % of time")
+            "Also warn when the system waits for memory more than, % of time"
         )
         self.psi_check.set_active(current.psi_enabled)
         self.psi_spin = _spin("psi_threshold", current.psi_threshold)
         self.psi_check.connect("toggled", lambda b: self.psi_spin.set_sensitive(b.get_active()))
         self.psi_spin.set_sensitive(current.psi_enabled)
         if memory.read_psi() is None:
-            self.psi_check.set_tooltip_text(_("This kernel does not report memory pressure (PSI)."))
+            self.psi_check.set_tooltip_text("This kernel does not report memory pressure (PSI).")
         grid.attach(self.psi_check, 0, row, 1, 1)
         grid.attach(self.psi_spin, 1, row, 1, 1)
 
         row += 1
-        grid.attach(Gtk.Label(label=_("Check every, seconds"), xalign=0), 0, row, 1, 1)
+        grid.attach(Gtk.Label(label="Check every, seconds", xalign=0), 0, row, 1, 1)
         self.interval_spin = _spin("interval", current.interval)
         grid.attach(self.interval_spin, 1, row, 1, 1)
 
         row += 1
-        grid.attach(Gtk.Label(label=_("“Later” hides the warning for, minutes"), xalign=0), 0, row, 1, 1)
+        grid.attach(Gtk.Label(label="“Later” hides the warning for, minutes", xalign=0), 0, row, 1, 1)
         low, high = config.RANGES["snooze"]
         self.snooze_spin = Gtk.SpinButton.new_with_range(low / 60, high / 60, 1)
         self.snooze_spin.set_value(round(current.snooze / 60))
         grid.attach(self.snooze_spin, 1, row, 1, 1)
-
-        row += 1
-        grid.attach(Gtk.Label(label=_("Language (after restart)"), xalign=0), 0, row, 1, 1)
-        self.language_combo = Gtk.ComboBoxText()
-        for code, label in (("auto", _("System")), ("en", "English"), ("ru", "Русский")):
-            self.language_combo.append(code, label)
-        self.language_combo.set_active_id(current.language)
-        grid.attach(self.language_combo, 1, row, 1, 1)
 
         self.show_all()
 
     def _update_ram_label(self, scale: Gtk.Scale) -> None:
         percent = scale.get_value()
         self.ram_label.set_text(
-            _("{percent:.0f}% = {used} of {total}").format(
+            "{percent:.0f}% = {used} of {total}".format(
                 percent=percent,
                 used=format_bytes(int(self.total * percent / 100)),
                 total=format_bytes(self.total),
@@ -268,7 +259,6 @@ class SettingsDialog(Gtk.Dialog):
             psi_threshold=self.psi_spin.get_value(),
             interval=int(self.interval_spin.get_value()),
             snooze=int(self.snooze_spin.get_value()) * 60,
-            language=self.language_combo.get_active_id() or "auto",
         )
 
     def _on_response(self, _dialog, response: int) -> None:

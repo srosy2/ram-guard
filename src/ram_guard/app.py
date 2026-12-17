@@ -14,7 +14,6 @@ from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 from ram_guard import APP_ID, autostart, memory  # noqa: E402
 from ram_guard.config import Settings  # noqa: E402
-from ram_guard.i18n import _  # noqa: E402
 from ram_guard.state import log, pid_path  # noqa: E402
 
 NOTIFICATION_ID = "memory"
@@ -151,15 +150,15 @@ class RamGuardApp(Gtk.Application):
         self.snooze_until = time.time() + self.settings.snooze
 
     def _notify(self, snap: memory.Snapshot, reasons) -> None:
-        notification = Gio.Notification.new(_("Memory is running low"))
-        body = "\n".join(reasons + [memory.summary(snap), _("Choose apps to close before the system freezes.")])
+        notification = Gio.Notification.new("Memory is running low")
+        body = "\n".join(reasons + [memory.summary(snap), "Choose apps to close before the system freezes."])
         notification.set_body(body)
         notification.set_icon(Gio.ThemedIcon.new("dialog-warning"))
         notification.set_priority(Gio.NotificationPriority.URGENT)
         notification.set_default_action("app.show")
-        notification.add_button(_("Show apps"), "app.show")
-        notification.add_button(_("Later"), "app.later")
-        notification.add_button(_("Pause 1 hour"), "app.pause-hour")
+        notification.add_button("Show apps", "app.show")
+        notification.add_button("Later", "app.later")
+        notification.add_button("Pause 1 hour", "app.pause-hour")
         self.send_notification(NOTIFICATION_ID, notification)
 
     def snooze(self, seconds: int) -> None:
@@ -217,10 +216,10 @@ class RamGuardApp(Gtk.Application):
             return
         menu = Gtk.Menu()
         for label, action in (
-            (_("Show apps"), "show"),
-            (_("Settings"), "settings"),
-            (_("Pause 1 hour"), "pause-hour"),
-            (_("Quit"), "quit"),
+            ("Show apps", "show"),
+            ("Settings", "settings"),
+            ("Pause 1 hour", "pause-hour"),
+            ("Quit", "quit"),
         ):
             item = Gtk.MenuItem.new_with_label(label)
             item.connect("activate", lambda _item, name=action: self.activate_action(name, None))

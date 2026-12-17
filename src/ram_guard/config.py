@@ -10,7 +10,6 @@ from typing import Dict, Optional, Tuple
 from ram_guard.state import config_dir, log
 
 SECTION = "general"
-LANGUAGES = ("auto", "en", "ru")
 
 # Allowed (min, max) for numeric settings; shared by the config file, CLI and UI.
 RANGES: Dict[str, Tuple[float, float]] = {
@@ -31,7 +30,6 @@ class Settings:
     psi_threshold: float = 15.0
     interval: int = 5
     snooze: int = 300
-    language: str = "auto"
 
 
 def config_path() -> str:
@@ -66,18 +64,13 @@ def load(path: Optional[str] = None) -> Settings:
                 value = section.getboolean(field.name)
             elif isinstance(default, int):
                 value = int(raw)
-            elif isinstance(default, float):
-                value = float(raw)
             else:
-                value = raw
+                value = float(raw)
         except ValueError:
             log(f"config: bad value {field.name}={raw!r}, using {default}")
             continue
         if field.name in RANGES and not in_range(field.name, value):
             log(f"config: {field.name}={raw} out of range {RANGES[field.name]}, using {default}")
-            continue
-        if field.name == "language" and value not in LANGUAGES:
-            log(f"config: unknown language {raw!r}, using {default}")
             continue
         setattr(settings, field.name, value)
     return settings

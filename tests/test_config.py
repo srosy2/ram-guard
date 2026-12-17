@@ -9,7 +9,7 @@ def test_defaults_when_file_is_missing(tmp_path):
 
 def test_save_and_load_roundtrip(tmp_path):
     path = str(tmp_path / "config.ini")
-    original = config.Settings(ram_threshold=75, swap_enabled=False, psi_threshold=30.5, interval=10, language="ru")
+    original = config.Settings(ram_threshold=75, swap_enabled=False, psi_threshold=30.5, interval=10)
     config.save(original, path)
     assert config.load(path) == original
     text = open(path, encoding="utf-8").read()
@@ -26,7 +26,7 @@ def test_invalid_values_fall_back_to_defaults(tmp_path):
         "swap_enabled = maybe\n"
         "interval = 0\n"
         "snooze = 600\n"
-        "language = de\n",
+        "language = de\n",  # unknown keys from older versions are ignored
         encoding="utf-8",
     )
     settings = config.load(str(path))
@@ -35,7 +35,6 @@ def test_invalid_values_fall_back_to_defaults(tmp_path):
     assert settings.swap_threshold == defaults.swap_threshold
     assert settings.swap_enabled == defaults.swap_enabled
     assert settings.interval == defaults.interval
-    assert settings.language == defaults.language
     assert settings.snooze == 600
 
 

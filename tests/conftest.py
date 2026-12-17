@@ -8,5 +8,4 @@ def xdg(tmp_path, monkeypatch):
         path = tmp_path / name.lower()
         path.mkdir()
         monkeypatch.setenv(name, str(path))
-    monkeypatch.setenv("LANGUAGE", "en")
     return tmp_path

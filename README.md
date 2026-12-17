@@ -16,7 +16,6 @@ kills anything on its own.
   not freeze while it waits.
 - Notifications with "Show apps", "Later" and "Pause 1 hour" buttons. Works on
   X11 and Wayland.
-- English and Russian interface.
 
 ## How it differs from earlyoom, systemd-oomd and nohang
 
@@ -87,7 +86,6 @@ A running monitor picks up saved settings immediately. Settings live in
 | `psi_enabled`, `psi_threshold` | true, 15 | 1–100 % of time stalled |
 | `interval` | 5 | 1–3600 s |
 | `snooze` ("Later") | 300 | 0–86400 s |
-| `language` | auto | auto, en, ru |
 
 ## Uninstall
 

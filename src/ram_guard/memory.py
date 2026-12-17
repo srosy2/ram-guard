@@ -8,7 +8,6 @@ from typing import List, Optional
 import psutil
 
 from ram_guard.config import Settings
-from ram_guard.i18n import _
 
 PSI_PATH = "/proc/pressure/memory"
 
@@ -26,8 +25,8 @@ class Snapshot:
 
 def format_bytes(num: int) -> str:
     if num >= 1024 ** 3:
-        return _("{value:.1f} GB").format(value=num / 1024 ** 3)
-    return _("{value:.0f} MB").format(value=num / 1024 ** 2)
+        return "{value:.1f} GB".format(value=num / 1024 ** 3)
+    return "{value:.0f} MB".format(value=num / 1024 ** 2)
 
 
 def read_psi(path: str = PSI_PATH) -> Optional[float]:
@@ -64,20 +63,20 @@ def alert_reasons(snap: Snapshot, settings: Settings) -> List[str]:
     """Human-readable reasons to warn; empty list means everything is fine."""
     reasons = []
     if snap.ram_percent > settings.ram_threshold:
-        reasons.append(_("RAM is {percent:.0f}% full").format(percent=snap.ram_percent))
+        reasons.append("RAM is {percent:.0f}% full".format(percent=snap.ram_percent))
     if (
         settings.swap_enabled
         and snap.swap_total > 0
         and snap.swap_percent > settings.swap_threshold
     ):
-        reasons.append(_("Swap is {percent:.0f}% full").format(percent=snap.swap_percent))
+        reasons.append("Swap is {percent:.0f}% full".format(percent=snap.swap_percent))
     if (
         settings.psi_enabled
         and snap.psi_some_avg10 is not None
         and snap.psi_some_avg10 > settings.psi_threshold
     ):
         reasons.append(
-            _("System is stalled on memory {percent:.0f}% of the time").format(
+            "System is stalled on memory {percent:.0f}% of the time".format(
                 percent=snap.psi_some_avg10
             )
         )
@@ -85,13 +84,13 @@ def alert_reasons(snap: Snapshot, settings: Settings) -> List[str]:
 
 
 def summary(snap: Snapshot) -> str:
-    text = _("RAM {percent:.0f}% ({used} of {total})").format(
+    text = "RAM {percent:.0f}% ({used} of {total})".format(
         percent=snap.ram_percent,
         used=format_bytes(snap.ram_used),
         total=format_bytes(snap.ram_total),
     )
     if snap.swap_total:
-        text += ", " + _("swap {percent:.0f}% ({used} of {total})").format(
+        text += ", " + "swap {percent:.0f}% ({used} of {total})".format(
             percent=snap.swap_percent,
             used=format_bytes(snap.swap_used),
             total=format_bytes(snap.swap_total),
