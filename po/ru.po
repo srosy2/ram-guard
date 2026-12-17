@@ -1,0 +1,233 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ram-guard\n"
+"PO-Revision-Date: 2026-12-17 00:00+0000\n"
+"Last-Translator: srosy2\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Memory is running low"
+msgstr "Заканчивается память"
+
+msgid "Choose apps to close before the system freezes."
+msgstr "Выберите программы, которые можно закрыть, пока система не зависла."
+
+msgid "Show apps"
+msgstr "Показать программы"
+
+msgid "Later"
+msgstr "Позже"
+
+msgid "Pause 1 hour"
+msgstr "Пауза на час"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Quit"
+msgstr "Выход"
+
+msgid "not a number: {value}"
+msgstr "не число: {value}"
+
+msgid "must be between {low} and {high}"
+msgstr "должно быть от {low} до {high}"
+
+msgid "Warns when memory runs low and lets you choose which applications to close. Without options: start the monitor (if needed) and show the list of applications."
+msgstr "Предупреждает о нехватке памяти и даёт выбрать, какие программы закрыть. Без параметров: запускает монитор (если нужно) и показывает список программ."
+
+msgid "actions"
+msgstr "действия"
+
+msgid "print memory usage and the heaviest applications, close nothing"
+msgstr "показать загрузку памяти и самые тяжёлые программы, ничего не закрывая"
+
+msgid "start the monitor without showing a window (used by autostart)"
+msgstr "запустить монитор без окна (так запускает автозапуск)"
+
+msgid "open the settings window"
+msgstr "открыть окно настроек"
+
+msgid "start at login and start now; no root needed"
+msgstr "запускать при входе и запустить сейчас; root не нужен"
+
+msgid "stop the monitor and remove autostart"
+msgstr "остановить монитор и убрать автозапуск"
+
+msgid "with --uninstall: also delete settings and log"
+msgstr "вместе с --uninstall: удалить ещё настройки и журнал"
+
+msgid "settings (for this run; add --save to keep them)"
+msgstr "настройки (на этот запуск; добавьте --save, чтобы сохранить)"
+
+#, python-format
+msgid "warn when RAM use is above this, %% (50-99)"
+msgstr "предупреждать, когда RAM занята больше, %% (50-99)"
+
+#, python-format
+msgid "warn when swap use is above this, %% (10-100)"
+msgstr "предупреждать, когда swap занят больше, %% (10-100)"
+
+#, python-format
+msgid "warn when memory pressure (PSI some avg10) is above this, %% (1-100)"
+msgstr "предупреждать, когда давление памяти (PSI some avg10) выше, %% (1-100)"
+
+msgid "how often to check (1-3600)"
+msgstr "как часто проверять, секунды (1-3600)"
+
+msgid "how long “Later” hides the warning (0-86400)"
+msgstr "на сколько «Позже» скрывает предупреждение, секунды (0-86400)"
+
+msgid "write the given settings to {path}"
+msgstr "записать указанные настройки в {path}"
+
+msgid "Memory pressure (PSI some avg10): {value:.1f}%"
+msgstr "Давление памяти (PSI some avg10): {value:.1f}%"
+
+msgid "Warning: {reasons}"
+msgstr "Предупреждение: {reasons}"
+
+msgid "Status: OK"
+msgstr "Состояние: норма"
+
+msgid "Application"
+msgstr "Программа"
+
+msgid "GTK 3 for Python is missing. Install it: sudo apt install python3-gi gir1.2-gtk-3.0, and install ram-guard with: pipx install --system-site-packages ram-guard"
+msgstr "Нет GTK 3 для Python. Установите: sudo apt install python3-gi gir1.2-gtk-3.0, а ram-guard ставьте так: pipx install --system-site-packages ram-guard"
+
+msgid "--purge works only together with --uninstall"
+msgstr "--purge работает только вместе с --uninstall"
+
+msgid "RAM Guard stopped and removed from autostart."
+msgstr "RAM Guard остановлен и убран из автозапуска."
+
+msgid "Removed: {path}"
+msgstr "Удалено: {path}"
+
+msgid "To remove the program itself: pipx uninstall ram-guard"
+msgstr "Чтобы удалить саму программу: pipx uninstall ram-guard"
+
+msgid "Settings saved to {path}"
+msgstr "Настройки сохранены в {path}"
+
+msgid "The running monitor picked up the new settings."
+msgstr "Работающий монитор применил новые настройки."
+
+msgid "Written: {path}"
+msgstr "Записано: {path}"
+
+msgid "RAM Guard is already running."
+msgstr "RAM Guard уже запущен."
+
+msgid "No graphical session found; RAM Guard will start at next login."
+msgstr "Графический сеанс не найден; RAM Guard запустится при следующем входе."
+
+msgid "RAM Guard started in the background (pid {pid})."
+msgstr "RAM Guard запущен в фоне (pid {pid})."
+
+msgid "Check it with: ram-guard --list"
+msgstr "Проверить: ram-guard --list"
+
+msgid "RAM Guard is already running; options apply only with --save."
+msgstr "RAM Guard уже запущен; параметры применяются только с --save."
+
+msgid "No graphical session (DISPLAY/WAYLAND_DISPLAY is not set)."
+msgstr "Нет графического сеанса (не задан DISPLAY/WAYLAND_DISPLAY)."
+
+msgid "{value:.1f} GB"
+msgstr "{value:.1f} ГБ"
+
+msgid "{value:.0f} MB"
+msgstr "{value:.0f} МБ"
+
+msgid "RAM is {percent:.0f}% full"
+msgstr "RAM занята на {percent:.0f}%"
+
+msgid "Swap is {percent:.0f}% full"
+msgstr "Swap занят на {percent:.0f}%"
+
+msgid "System is stalled on memory {percent:.0f}% of the time"
+msgstr "Система ждёт память {percent:.0f}% времени"
+
+msgid "RAM {percent:.0f}% ({used} of {total})"
+msgstr "RAM {percent:.0f}% ({used} из {total})"
+
+msgid "swap {percent:.0f}% ({used} of {total})"
+msgstr "swap {percent:.0f}% ({used} из {total})"
+
+msgid "Processes"
+msgstr "Процессы"
+
+msgid "Memory"
+msgstr "Память"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Close selected"
+msgstr "Закрыть выбранные"
+
+msgid "Memory is OK"
+msgstr "С памятью всё в порядке"
+
+msgid "Tick the applications you can close."
+msgstr "Отметьте программы, которые можно закрыть."
+
+msgid "List updated."
+msgstr "Список обновлён."
+
+msgid "Nothing selected."
+msgstr "Ничего не выбрано."
+
+msgid "Closing selected applications…"
+msgstr "Закрываю выбранные программы…"
+
+msgid "Closed: {names}. Freed {size}."
+msgstr "Закрыто: {names}. Освобождено {size}."
+
+msgid "Closed: {names}. Freed {size}. Some processes could not be stopped."
+msgstr "Закрыто: {names}. Освобождено {size}. Часть процессов не удалось завершить."
+
+msgid "Could not close: {names}."
+msgstr "Не удалось закрыть: {names}."
+
+msgid "RAM Guard settings"
+msgstr "Настройки RAM Guard"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Warn when RAM is above"
+msgstr "Предупреждать, когда RAM занята больше чем на"
+
+msgid "Also warn when swap is above, %"
+msgstr "Предупреждать и когда swap занят больше, %"
+
+msgid "Also warn when the system waits for memory more than, % of time"
+msgstr "Предупреждать и когда система ждёт память больше, % времени"
+
+msgid "This kernel does not report memory pressure (PSI)."
+msgstr "Это ядро не сообщает давление памяти (PSI)."
+
+msgid "Check every, seconds"
+msgstr "Проверять каждые, секунд"
+
+msgid "“Later” hides the warning for, minutes"
+msgstr "«Позже» скрывает предупреждение на, минут"
+
+msgid "Language (after restart)"
+msgstr "Язык (после перезапуска)"
+
+msgid "System"
+msgstr "Как в системе"
+
+msgid "{percent:.0f}% = {used} of {total}"
+msgstr "{percent:.0f}% = {used} из {total}"

@@ -1,0 +1,69 @@
+from ram_guard import memory
+from ram_guard.config import Settings
+
+GB = 1024 ** 3
+
+
+def snap(ram=50.0, swap=0.0, swap_total=2 * GB, psi=0.0):
+    return memory.Snapshot(
+        ram_percent=ram,
+        ram_used=int(16 * GB * ram / 100),
+        ram_total=16 * GB,
+        swap_percent=swap,
+        swap_used=int(swap_total * swap / 100),
+        swap_total=swap_total,
+        psi_some_avg10=psi,
+    )
+
+
+def test_no_reasons_when_memory_is_fine():
+    assert memory.alert_reasons(snap(), Settings()) == []
+
+
+def test_ram_threshold_is_respected():
+    assert memory.alert_reasons(snap(ram=85), Settings(ram_threshold=90)) == []
+    assert memory.alert_reasons(snap(ram=85), Settings(ram_threshold=80)) == ["RAM is 85% full"]
+
+
+def test_swap_reason_and_switch():
+    assert memory.alert_reasons(snap(swap=100), Settings()) == ["Swap is 100% full"]
+    assert memory.alert_reasons(snap(swap=100), Settings(swap_enabled=False)) == []
+    assert memory.alert_reasons(snap(swap=100, swap_total=0), Settings()) == []
+
+
+def test_psi_reason_and_missing_psi():
+    assert memory.alert_reasons(snap(psi=40), Settings()) == ["System is stalled on memory 40% of the time"]
+    assert memory.alert_reasons(snap(psi=40), Settings(psi_enabled=False)) == []
+    assert memory.alert_reasons(snap(psi=None), Settings()) == []
+
+
+def test_several_reasons_at_once():
+    reasons = memory.alert_reasons(snap(ram=95, swap=95, psi=50), Settings())
+    assert len(reasons) == 3
+
+
+def test_read_psi(tmp_path):
+    path = tmp_path / "memory"
+    path.write_text(
+        "some avg10=12.34 avg60=5.00 avg300=1.00 total=123\n"
+        "full avg10=3.00 avg60=1.00 avg300=0.50 total=45\n",
+        encoding="ascii",
+    )
+    assert memory.read_psi(str(path)) == 12.34
+
+
+def test_read_psi_missing_or_broken(tmp_path):
+    assert memory.read_psi(str(tmp_path / "nope")) is None
+    broken = tmp_path / "broken"
+    broken.write_text("some avg10=abc\n", encoding="ascii")
+    assert memory.read_psi(str(broken)) is None
+
+
+def test_format_bytes():
+    assert memory.format_bytes(512 * 1024 ** 2) == "512 MB"
+    assert memory.format_bytes(int(1.5 * GB)) == "1.5 GB"
+
+
+def test_summary_mentions_swap_only_when_present():
+    assert "swap" in memory.summary(snap(swap=10))
+    assert "swap" not in memory.summary(snap(swap_total=0))

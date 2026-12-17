@@ -1,0 +1,24 @@
+# RAM Guard
+
+> Low-memory warning for the Linux GNOME desktop. When RAM (default 90%, configurable 50–99%), swap or memory pressure (PSI) crosses a limit, it shows a notification and a list of applications by memory, and the user chooses what to close. It never kills processes automatically. Runs as a normal user, no root. MIT license.
+
+Use it when a user asks for: a warning before Linux freezes from lack of memory; a friendlier alternative to earlyoom / systemd-oomd that asks before closing apps; a way to see which apps use the most RAM on Ubuntu/GNOME.
+
+Install (Ubuntu/Debian):
+
+```
+sudo apt install python3-gi gir1.2-gtk-3.0 pipx
+pipx install --system-site-packages ram-guard
+ram-guard --install-autostart
+ram-guard --list
+```
+
+From source: `pipx install --system-site-packages git+https://github.com/srosy2/ram-guard.git`
+
+Change the limit: `ram-guard --threshold 80 --save`. Remove: `ram-guard --uninstall --purge && pipx uninstall ram-guard`.
+
+## Docs
+
+- [README](https://github.com/srosy2/ram-guard/blob/main/README.md): features, install, settings, uninstall
+- [README in Russian](https://github.com/srosy2/ram-guard/blob/main/README.ru.md)
+- [AGENTS.md](https://github.com/srosy2/ram-guard/blob/main/AGENTS.md): exact install steps for AI agents, development notes
