@@ -97,7 +97,9 @@ A running monitor picks up saved settings immediately. Settings live in
 - In the notification: **Pause 1 hour** or **Don't warn again**.
 - In the list window, the **Pause** menu: Later (the snooze time, 5 minutes by
   default), 1 hour, 3 hours, 8 hours, Don't warn again. While warnings are
-  paused, the window shows until when, with a **Resume warnings** button.
+  paused, the window shows until when.
+- "Don't warn again" means exactly that: the window offers no way back, so
+  it never nags. Only the command line turns warnings on again.
 - From the command line:
 
 ```bash

@@ -56,7 +56,6 @@ class RamGuardApp(Gtk.Application):
             ("show", lambda *_a: self.show_window()),
             ("settings", lambda *_a: self.show_settings()),
             ("later", lambda *_a: self.later()),
-            ("resume", lambda *_a: self.resume()),
             ("reload", lambda *_a: self.reload_settings()),
             ("quit", lambda *_a: self.quit()),
         ):
@@ -191,15 +190,6 @@ class RamGuardApp(Gtk.Application):
             return
         self.pause(self.settings.snooze)
 
-    def resume(self) -> None:
-        pause.resume()
-        self.paused_until = 0.0
-        self.renotify_at = 0.0
-        self._update_indicator()
-        if self.window is not None and self.window.get_visible():
-            self.window.update_pause()
-        self.check()
-
     def is_paused(self) -> bool:
         return time.time() < self.paused_until
 
@@ -264,14 +254,13 @@ class RamGuardApp(Gtk.Application):
             ("Settings", "settings", None),
             ("Pause 1 hour", "pause", GLib.Variant("x", HOUR)),
             ("Don't warn again", "pause", GLib.Variant("x", pause.FOREVER_SECONDS)),
-            ("Resume warnings", "resume", None),
             ("Quit", "quit", None),
         ):
             item = Gtk.MenuItem.new_with_label(label)
             item.connect("activate", lambda _item, name=action, v=value: self.activate_action(name, v))
             menu.append(item)
-            if action in ("pause", "resume"):
-                self.tray_pause_items.append((action, item))
+            if action == "pause":
+                self.tray_pause_items.append(item)
         menu.show_all()
         indicator = module.Indicator.new(
             APP_ID, "utilities-system-monitor", module.IndicatorCategory.APPLICATION_STATUS
@@ -286,8 +275,8 @@ class RamGuardApp(Gtk.Application):
         if self.indicator is None:
             return
         paused = self.is_paused()
-        for action, item in self.tray_pause_items:
-            item.set_visible(paused if action == "resume" else not paused)
+        for item in self.tray_pause_items:
+            item.set_visible(not paused)
 
 
 def is_running() -> bool:

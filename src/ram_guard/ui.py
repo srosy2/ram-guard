@@ -47,17 +47,10 @@ class ListWindow(Gtk.ApplicationWindow):
         self.heading.set_line_wrap(True)
         outer.pack_start(self.heading, False, False, 0)
 
-        self.pause_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.pause_bar.set_no_show_all(True)
         self.pause_label = Gtk.Label(xalign=0)
-        self.pause_label.show()
-        resume = Gtk.Button.new_with_label("Resume warnings")
-        resume.get_style_context().add_class("suggested-action")
-        resume.connect("clicked", lambda _b: self.app.resume())
-        resume.show()
-        self.pause_bar.pack_start(self.pause_label, True, True, 0)
-        self.pause_bar.pack_end(resume, False, False, 0)
-        outer.pack_start(self.pause_bar, False, False, 0)
+        self.pause_label.set_line_wrap(True)
+        self.pause_label.set_no_show_all(True)
+        outer.pack_start(self.pause_label, False, False, 0)
 
         self.swap_hint = Gtk.Label(xalign=0)
         self.swap_hint.set_line_wrap(True)
@@ -130,11 +123,8 @@ class ListWindow(Gtk.ApplicationWindow):
 
     def update_pause(self) -> None:
         text = pause.describe(self.app.paused_until)
-        if text and self.app.paused_until == pause.FOREVER:
-            text += " RAM Guard keeps running; you can still open this list."
         self.pause_label.set_text(text or "")
-        self.pause_bar.set_visible(bool(text))
-        self.later_button.set_visible(not text)
+        self.pause_label.set_visible(bool(text))
 
     def update_heading(self, snap: memory.Snapshot, reasons: List[str]) -> None:
         title = "; ".join(reasons) if reasons else "Memory is OK"
