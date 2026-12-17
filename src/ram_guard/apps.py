@@ -40,6 +40,7 @@ class App:
     name: str
     pids: List[int] = field(default_factory=list)
     memory: int = 0
+    swap: int = 0
 
 
 def unescape_unit(text: str) -> str:
@@ -187,6 +188,18 @@ def _pss(pid: int, fallback: int) -> int:
     return getattr(info, "pss", fallback) or fallback
 
 
+def vm_swap(pid: int, proc_root: str = "/proc") -> int:
+    """Bytes of this process that are in swap (VmSwap), 0 if unknown."""
+    try:
+        with open(f"{proc_root}/{pid}/status", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("VmSwap:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0
+
+
 def collect_apps(limit: int = APP_LIMIT, use_pss: bool = True) -> List[App]:
     """The current user's heaviest applications, largest first."""
     uid = os.getuid()
@@ -219,6 +232,7 @@ def collect_apps(limit: int = APP_LIMIT, use_pss: bool = True) -> List[App]:
             fallback_label[key] = app_id
         group.pids.append(pid)
         group.memory += mem.rss
+        group.swap += vm_swap(pid)
         rss_by_pid[pid] = mem.rss
         best = top_proc.get(key)
         if best is None or mem.rss > best[0]:
@@ -228,9 +242,12 @@ def collect_apps(limit: int = APP_LIMIT, use_pss: bool = True) -> List[App]:
         if not group.name:
             group.name = fallback_label.get(key) or top_proc[key][1]
 
-    apps = sorted(groups.values(), key=lambda app: app.memory, reverse=True)[:limit]
+    def weight(app: App) -> int:
+        return app.memory + app.swap
+
+    apps = sorted(groups.values(), key=weight, reverse=True)[:limit]
     if use_pss:
         for app in apps:
             app.memory = sum(_pss(pid, rss_by_pid[pid]) for pid in app.pids)
-        apps.sort(key=lambda app: app.memory, reverse=True)
+        apps.sort(key=weight, reverse=True)
     return apps

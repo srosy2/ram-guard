@@ -26,9 +26,23 @@ def test_ram_threshold_is_respected():
 
 
 def test_swap_reason_and_switch():
-    assert memory.alert_reasons(snap(swap=100), Settings()) == ["Swap is 100% full"]
-    assert memory.alert_reasons(snap(swap=100), Settings(swap_enabled=False)) == []
-    assert memory.alert_reasons(snap(swap=100, swap_total=0), Settings()) == []
+    assert memory.alert_reasons(snap(ram=85, swap=100), Settings()) == ["Swap is 100% full"]
+    assert memory.alert_reasons(snap(ram=85, swap=100), Settings(swap_enabled=False)) == []
+    assert memory.alert_reasons(snap(ram=85, swap=100, swap_total=0), Settings()) == []
+
+
+def test_full_swap_alone_is_not_a_warning():
+    assert memory.alert_reasons(snap(ram=50, swap=100, psi=0.0), Settings()) == []
+
+
+def test_full_swap_warns_when_system_is_stalled():
+    reasons = memory.alert_reasons(snap(ram=50, swap=100, psi=5), Settings())
+    assert reasons == ["Swap is 100% full"]
+
+
+def test_swap_gate_follows_lower_ram_threshold():
+    assert memory.alert_reasons(snap(ram=77, swap=100), Settings()) == []
+    assert "Swap is 100% full" in memory.alert_reasons(snap(ram=77, swap=100), Settings(ram_threshold=75))
 
 
 def test_psi_reason_and_missing_psi():

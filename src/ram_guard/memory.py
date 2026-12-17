@@ -10,6 +10,10 @@ import psutil
 from ram_guard.config import Settings
 
 PSI_PATH = "/proc/pressure/memory"
+# Full swap alone is harmless (old pages parked on disk). It is worth a warning only
+# when RAM is also getting tight or the system is already waiting for memory.
+SWAP_RAM_GATE = 80.0
+SWAP_PSI_GATE = 1.0
 
 
 @dataclass
@@ -59,6 +63,12 @@ def snapshot(psi_path: str = PSI_PATH) -> Snapshot:
     )
 
 
+def swap_is_risky(snap: Snapshot, settings: Settings) -> bool:
+    ram_gate = min(SWAP_RAM_GATE, settings.ram_threshold)
+    stalled = snap.psi_some_avg10 is not None and snap.psi_some_avg10 >= SWAP_PSI_GATE
+    return snap.ram_percent >= ram_gate or stalled
+
+
 def alert_reasons(snap: Snapshot, settings: Settings) -> List[str]:
     """Human-readable reasons to warn; empty list means everything is fine."""
     reasons = []
@@ -68,6 +78,7 @@ def alert_reasons(snap: Snapshot, settings: Settings) -> List[str]:
         settings.swap_enabled
         and snap.swap_total > 0
         and snap.swap_percent > settings.swap_threshold
+        and swap_is_risky(snap, settings)
     ):
         reasons.append("Swap is {percent:.0f}% full".format(percent=snap.swap_percent))
     if (

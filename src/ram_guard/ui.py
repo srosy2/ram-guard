@@ -12,7 +12,7 @@ import psutil
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from ram_guard import config, memory  # noqa: E402
+from ram_guard import config, memory, swap  # noqa: E402
 from ram_guard.apps import App, collect_apps  # noqa: E402
 from ram_guard.killer import close_pids  # noqa: E402
 from ram_guard.memory import format_bytes  # noqa: E402
@@ -46,7 +46,12 @@ class ListWindow(Gtk.ApplicationWindow):
         self.heading.set_line_wrap(True)
         outer.pack_start(self.heading, False, False, 0)
 
-        self.store = Gtk.ListStore(bool, str, int, str)
+        self.swap_hint = Gtk.Label(xalign=0)
+        self.swap_hint.set_line_wrap(True)
+        self.swap_hint.set_no_show_all(True)
+        outer.pack_start(self.swap_hint, False, False, 0)
+
+        self.store = Gtk.ListStore(bool, str, int, str, str)
         tree = Gtk.TreeView(model=self.store)
         toggle = Gtk.CellRendererToggle()
         toggle.connect("toggled", self._on_toggled)
@@ -61,6 +66,9 @@ class ListWindow(Gtk.ApplicationWindow):
         mem_column = Gtk.TreeViewColumn("Memory", Gtk.CellRendererText(xalign=1), text=3)
         mem_column.set_alignment(1)
         tree.append_column(mem_column)
+        swap_column = Gtk.TreeViewColumn("Swap", Gtk.CellRendererText(xalign=1), text=4)
+        swap_column.set_alignment(1)
+        tree.append_column(swap_column)
 
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -77,11 +85,15 @@ class ListWindow(Gtk.ApplicationWindow):
         self.later_button = Gtk.Button.new_with_label("Later")
         self.close_button = Gtk.Button.new_with_label("Close selected")
         self.close_button.get_style_context().add_class("destructive-action")
+        self.free_swap_button = Gtk.Button.new_with_label("Free swap")
+        self.free_swap_button.set_no_show_all(True)
+        self.free_swap_button.connect("clicked", self._on_free_swap)
         self.settings_button.connect("clicked", lambda _b: self.app.show_settings())
         self.refresh_button.connect("clicked", self._on_refresh)
         self.later_button.connect("clicked", lambda _b: self.app.snooze(self.app.settings.snooze))
         self.close_button.connect("clicked", self._on_close)
         buttons.pack_start(self.settings_button, False, False, 0)
+        buttons.pack_start(self.free_swap_button, False, False, 0)
         for button in (self.close_button, self.later_button, self.refresh_button):
             buttons.pack_end(button, False, False, 0)
         outer.pack_start(buttons, False, False, 0)
@@ -95,6 +107,37 @@ class ListWindow(Gtk.ApplicationWindow):
             f"{GLib.markup_escape_text(memory.summary(snap))}"
         )
         self.set_title(f"RAM Guard — {title}")
+        self._update_swap(snap)
+
+    def _update_swap(self, snap: memory.Snapshot) -> None:
+        if not snap.swap_total or snap.swap_used == 0:
+            self.free_swap_button.hide()
+            self.swap_hint.hide()
+            return
+        free = swap.plan(swap_used=snap.swap_used)
+        hints = []
+        if swap.pkexec() is None:
+            hints.append(f"To move swap back to RAM, run: {swap.manual_command()}")
+        elif free.possible:
+            self.free_swap_button.set_tooltip_text(
+                f"Moves {format_bytes(free.swap_used)} from swap back to RAM. Asks for your password."
+            )
+        else:
+            hints.append(
+                f"To free swap, first close apps to free {format_bytes(free.shortfall)} more RAM, "
+                "then press “Free swap”."
+            )
+            self.free_swap_button.set_tooltip_text(
+                f"Needs {format_bytes(free.needed)} of free RAM, "
+                f"{format_bytes(free.available)} is free now."
+            )
+        advice = swap.advice(snap.swap_total, snap.swap_percent)
+        if advice:
+            hints.append(advice)
+        self.free_swap_button.set_sensitive(not self.busy and free.possible and swap.pkexec() is not None)
+        self.free_swap_button.show()
+        self.swap_hint.set_text("\n".join(hints))
+        self.swap_hint.set_visible(bool(hints))
 
     def refresh(self) -> None:
         if self.busy:
@@ -102,7 +145,8 @@ class ListWindow(Gtk.ApplicationWindow):
         self.rows = collect_apps()
         self.store.clear()
         for row in self.rows:
-            self.store.append([False, row.name, len(row.pids), format_bytes(row.memory)])
+            swapped = format_bytes(row.swap) if row.swap >= 1024 ** 2 else "—"
+            self.store.append([False, row.name, len(row.pids), format_bytes(row.memory), swapped])
         self.status.set_text("Tick the applications you can close.")
 
     def _on_delete(self, _widget, _event) -> bool:
@@ -121,7 +165,7 @@ class ListWindow(Gtk.ApplicationWindow):
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
-        for button in (self.close_button, self.refresh_button, self.later_button):
+        for button in (self.close_button, self.refresh_button, self.later_button, self.free_swap_button):
             button.set_sensitive(not busy)
 
     def _on_close(self, _button) -> None:
@@ -144,6 +188,34 @@ class ListWindow(Gtk.ApplicationWindow):
             GLib.idle_add(self._on_closed, names, closed, failed, freed)
 
         threading.Thread(target=work, name="ram-guard-close", daemon=True).start()
+
+    def _on_free_swap(self, _button) -> None:
+        free = swap.plan()
+        if not free.possible:
+            self._refresh_all()
+            return
+        self._set_busy(True)
+        self.status.set_text(
+            f"Moving {format_bytes(free.swap_used)} from swap back to RAM… This can take a minute."
+        )
+
+        def work() -> None:
+            ok, message = swap.free_swap()
+            GLib.idle_add(self._on_swap_freed, ok, message)
+
+        threading.Thread(target=work, name="ram-guard-swap", daemon=True).start()
+
+    def _on_swap_freed(self, ok: bool, message: str) -> bool:
+        log(message)
+        self._set_busy(False)
+        self._refresh_all()
+        self.status.set_text(message)
+        return GLib.SOURCE_REMOVE
+
+    def _refresh_all(self) -> None:
+        snap = memory.snapshot()
+        self.update_heading(snap, memory.alert_reasons(snap, self.app.settings))
+        self.refresh()
 
     def _on_closed(self, names: str, closed: List[int], failed: List[int], freed: int) -> bool:
         if closed and not failed:

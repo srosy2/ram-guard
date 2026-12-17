@@ -86,12 +86,35 @@ def print_list(settings: config.Settings) -> None:
     if snap.psi_some_avg10 is not None:
         print("Memory pressure (PSI some avg10): {value:.1f}%".format(value=snap.psi_some_avg10))
     print("Warning: {reasons}".format(reasons="; ".join(reasons)) if reasons else "Status: OK")
+    for hint in swap_hints(snap):
+        print(hint)
     print()
     apps = collect_apps()
     width = max([len(app.name) for app in apps] + [len("Application")])
-    print(f"{'Application':<{width}}  {'Processes':>9}  {'Memory':>9}")
+    print(f"{'Application':<{width}}  {'Processes':>9}  {'Memory':>9}  {'Swap':>9}")
     for app in apps:
-        print(f"{app.name:<{width}}  {len(app.pids):>9}  {memory.format_bytes(app.memory):>9}")
+        swapped = memory.format_bytes(app.swap) if app.swap >= 1024 ** 2 else "-"
+        print(f"{app.name:<{width}}  {len(app.pids):>9}  {memory.format_bytes(app.memory):>9}  {swapped:>9}")
+
+
+def swap_hints(snap) -> List[str]:
+    from ram_guard import swap
+    from ram_guard.memory import format_bytes
+
+    if not snap.swap_total or snap.swap_used == 0:
+        return []
+    free = swap.plan(swap_used=snap.swap_used)
+    if free.possible:
+        hints = [f"To move swap back to RAM: {swap.manual_command()}"]
+    else:
+        hints = [
+            f"To free swap, first close apps to free {format_bytes(free.shortfall)} more RAM, "
+            f"then run: {swap.manual_command()}"
+        ]
+    advice = swap.advice(snap.swap_total, snap.swap_percent)
+    if advice:
+        hints.append(advice)
+    return hints
 
 
 def _gui_available() -> bool:

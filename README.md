@@ -12,6 +12,8 @@ kills anything on its own.
   Optional extra triggers: swap usage and kernel memory pressure (PSI).
 - Groups processes into applications: 40 Chrome processes are one line,
   "Google Chrome". Memory is counted as PSS, so shared memory is not counted twice.
+- Shows how much of each application is in swap, and can move swap back to
+  RAM with one button when there is room for it (see "Swap").
 - Closes gently: SIGTERM first, SIGKILL only after 5 seconds. The window does
   not freeze while it waits.
 - Notifications with "Show apps", "Later" and "Pause 1 hour" buttons. Works on
@@ -86,6 +88,33 @@ A running monitor picks up saved settings immediately. Settings live in
 | `psi_enabled`, `psi_threshold` | true, 15 | 1–100 % of time stalled |
 | `interval` | 5 | 1–3600 s |
 | `snooze` ("Later") | 300 | 0–86400 s |
+
+## Swap
+
+A full swap on its own is normal: the kernel parks pages nobody has touched for
+a while and leaves them there. RAM Guard therefore warns about swap only when
+RAM is also above 80% (or above your RAM limit, if that is lower) or when the
+system is already waiting for memory (PSI ≥ 1%).
+
+- The **Swap** column shows how much of each application is in swap. Closing
+  an application frees its swap immediately.
+- **Free swap** moves everything from swap back to RAM (`swapoff` and `swapon`
+  for each active swap device, keeping its priority). It asks for your password
+  via polkit and is enabled only when free RAM is larger than used swap plus
+  512 MB; otherwise the window tells you how much to free first. It can take a
+  minute.
+- Without a graphical session: `ram-guard --list` prints the exact command.
+
+If swap keeps filling up, make it bigger or add compressed swap in RAM:
+
+```bash
+# zram (compressed swap in RAM), Ubuntu/Debian
+sudo apt install zram-config
+
+# or a larger swap file, e.g. 8 GB (free RAM must hold what is in swap now)
+sudo swapoff /swapfile && sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile \
+  && sudo mkswap /swapfile && sudo swapon /swapfile
+```
 
 ## Uninstall
 
