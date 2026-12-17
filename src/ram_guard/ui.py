@@ -10,7 +10,8 @@ import gi
 import psutil
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from ram_guard import config, memory, pause, swap  # noqa: E402
 from ram_guard.apps import App, collect_apps  # noqa: E402
@@ -65,6 +66,8 @@ class ListWindow(Gtk.ApplicationWindow):
 
         self.store = Gtk.ListStore(bool, str, int, str, str)
         tree = Gtk.TreeView(model=self.store)
+        tree.connect("button-press-event", self._on_tree_click)
+        tree.connect("row-activated", lambda _t, path, _c: self._toggle(path))
         toggle = Gtk.CellRendererToggle()
         toggle.connect("toggled", self._on_toggled)
         column = Gtk.TreeViewColumn("", toggle, active=0)
@@ -188,8 +191,28 @@ class ListWindow(Gtk.ApplicationWindow):
         return True
 
     def _on_toggled(self, _renderer, path: str) -> None:
+        self._toggle(path)
+
+    def _toggle(self, path) -> None:
         if not self.busy:
             self.store[path][0] = not self.store[path][0]
+
+    def _on_tree_click(self, tree: Gtk.TreeView, event) -> bool:
+        """A click anywhere on a row ticks it, not only on the check box."""
+        if event.button != 1 or event.window != tree.get_bin_window():
+            return False
+        if event.type == Gdk.EventType._2BUTTON_PRESS:
+            return True  # two clicks are two toggles; keep the double click from toggling a third time
+        if event.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        hit = tree.get_path_at_pos(int(event.x), int(event.y))
+        if hit is None:
+            return False
+        path = hit[0]
+        tree.grab_focus()
+        tree.set_cursor(path, None, False)
+        self._toggle(path)
+        return True
 
     def _on_refresh(self, _button) -> None:
         snap = memory.snapshot()
