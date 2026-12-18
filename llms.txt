@@ -30,5 +30,4 @@ Change the limit: `ram-guard --threshold 80 --save`. Remove: `ram-guard --uninst
 ## Docs
 
 - [README](https://github.com/srosy2/ram-guard/blob/main/README.md): features, install, settings, uninstall
-- [README in Russian](https://github.com/srosy2/ram-guard/blob/main/README.ru.md)
 - [AGENTS.md](https://github.com/srosy2/ram-guard/blob/main/AGENTS.md): exact install steps for AI agents, development notes

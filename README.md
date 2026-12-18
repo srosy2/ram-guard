@@ -8,7 +8,7 @@ pressure crosses a limit you choose, RAM Guard shows a notification and a list
 of your applications sorted by memory. **You** decide what to close. It never
 kills anything on its own.
 
-[Русская версия](README.ru.md) · [FAQ](#faq) · [Install](#install)
+[FAQ](#faq) · [Install](#install)
 
 ![RAM Guard demo: RAM fills up, a warning appears, two apps are ticked and closed, memory is back to normal](https://raw.githubusercontent.com/srosy2/ram-guard/main/docs/demo.gif)
 

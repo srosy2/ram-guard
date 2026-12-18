@@ -1,2 +1,2 @@
-include README.ru.md AGENTS.md llms.txt
+include AGENTS.md llms.txt
 recursive-include tests *.py
