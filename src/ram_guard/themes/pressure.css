@@ -1,0 +1,138 @@
+/* C. Pressure: ink and bone; one live bar shows what the ticked apps would free. */
+
+@define-color rg_bg #111417;
+@define-color rg_surface #161A1E;
+@define-color rg_line #262A2E;
+@define-color rg_text #EDE6D6;
+@define-color rg_muted #9A9384;
+@define-color rg_amber #F2A33A;
+@define-color rg_track #262A2E;
+@define-color rg_ok #9A9384;
+@define-color rg_warn #F2A33A;
+@define-color rg_danger #F2A33A;
+@define-color rg_preview #5CC8D7;
+
+.theme-pressure {
+  background-color: @rg_bg;
+  color: @rg_text;
+  font-family: Ubuntu;
+}
+
+.theme-pressure #header { border-bottom: 1px solid @rg_line; }
+
+.theme-pressure .title {
+  font-family: Yrsa;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.theme-pressure #header.danger .title { color: @rg_amber; }
+
+.theme-pressure .summary,
+.theme-pressure .hint,
+.theme-pressure .status { color: @rg_muted; }
+
+.theme-pressure .meter-caption {
+  font-family: "Ubuntu Condensed";
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: @rg_muted;
+  min-width: 44px;
+}
+
+.theme-pressure .meter-value {
+  font-family: "Ubuntu Mono";
+  font-size: 14px;
+  min-width: 44px;
+}
+
+.theme-pressure .meter-value.warn,
+.theme-pressure .meter-value.danger { color: @rg_amber; }
+
+.theme-pressure .meter-detail {
+  font-family: "Ubuntu Mono";
+  color: @rg_muted;
+  min-width: 130px;
+}
+
+.theme-pressure .preview {
+  font-family: "Ubuntu Mono";
+  color: @rg_preview;
+}
+
+.theme-pressure treeview.view {
+  background-color: @rg_bg;
+  color: @rg_text;
+  font-feature-settings: "tnum";
+}
+
+.theme-pressure treeview.view:selected,
+.theme-pressure treeview.view:selected:focus {
+  background-color: alpha(@rg_preview, 0.16);
+  color: @rg_text;
+}
+
+.theme-pressure treeview.view header button {
+  background-image: none;
+  background-color: @rg_bg;
+  color: @rg_muted;
+  border-color: @rg_line;
+  box-shadow: none;
+  font-family: "Ubuntu Condensed";
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.theme-pressure #footer { border-top: 1px solid @rg_line; }
+
+.theme-pressure button {
+  background-image: none;
+  background-color: @rg_surface;
+  color: @rg_text;
+  border: 1px solid #33383D;
+  border-radius: 2px;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 5px 12px;
+}
+
+.theme-pressure button:hover { background-color: #1F2429; }
+
+.theme-pressure #close-button {
+  background-color: @rg_amber;
+  border-color: @rg_amber;
+  color: @rg_bg;
+  font-weight: bold;
+}
+
+.theme-pressure #close-button label { color: @rg_bg; }
+
+.theme-pressure #close-button:hover { background-color: #F7B455; }
+
+.theme-pressure #close-button:disabled,
+.theme-pressure button:disabled {
+  background-color: @rg_bg;
+  border-color: @rg_line;
+  color: @rg_muted;
+}
+
+.theme-pressure #close-button:disabled label,
+.theme-pressure button:disabled label { color: @rg_muted; }
+
+.theme-pressure .suggested-action {
+  background-color: @rg_amber;
+  border-color: @rg_amber;
+  color: @rg_bg;
+  font-weight: bold;
+}
+
+.theme-pressure .suggested-action label { color: @rg_bg; }
+
+.theme-pressure .section-title {
+  font-family: "Ubuntu Condensed";
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: @rg_muted;
+}
+
+.theme-pressure scale highlight { background-color: @rg_amber; }

@@ -38,5 +38,18 @@ def test_invalid_values_fall_back_to_defaults(tmp_path):
     assert settings.snooze == 600
 
 
+def test_theme_defaults_to_pressure_and_roundtrips(tmp_path):
+    path = str(tmp_path / "config.ini")
+    assert config.Settings().theme == "pressure"
+    config.save(config.Settings(theme="calm"), path)
+    assert config.load(path).theme == "calm"
+
+
+def test_unknown_theme_falls_back(tmp_path):
+    path = tmp_path / "config.ini"
+    path.write_text("[general]\ntheme = neon\n", encoding="utf-8")
+    assert config.load(str(path)).theme == "pressure"
+
+
 def test_default_path_follows_xdg(xdg):
     assert config.config_path().startswith(str(xdg / "xdg_config_home"))

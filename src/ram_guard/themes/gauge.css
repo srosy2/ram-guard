@@ -1,0 +1,141 @@
+/* A. Gauge: the window as an instrument panel. */
+
+@define-color rg_bg #15171C;
+@define-color rg_surface #1E222A;
+@define-color rg_line #2A2F39;
+@define-color rg_text #E6E8EB;
+@define-color rg_muted #8C94A3;
+@define-color rg_track #2A2F39;
+@define-color rg_ok #3FB68B;
+@define-color rg_warn #E8A33D;
+@define-color rg_danger #E5484D;
+@define-color rg_preview #5CC8D7;
+
+.theme-gauge {
+  background-color: @rg_bg;
+  color: @rg_text;
+  font-family: Ubuntu;
+}
+
+.theme-gauge #header {
+  border-bottom: 1px solid @rg_line;
+}
+
+.theme-gauge .title {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.theme-gauge #header.danger .title { color: @rg_danger; }
+
+.theme-gauge .summary,
+.theme-gauge .hint,
+.theme-gauge .status { color: @rg_muted; }
+
+.theme-gauge .meter-caption {
+  font-family: "Ubuntu Condensed";
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: @rg_muted;
+  min-width: 44px;
+}
+
+.theme-gauge .meter-value {
+  font-family: "Ubuntu Mono";
+  font-size: 26px;
+  font-weight: bold;
+  min-width: 70px;
+}
+
+.theme-gauge .meter-value.ok { color: @rg_ok; }
+.theme-gauge .meter-value.warn { color: @rg_warn; }
+.theme-gauge .meter-value.danger { color: @rg_danger; }
+
+.theme-gauge .meter-detail {
+  font-family: "Ubuntu Mono";
+  color: @rg_muted;
+  min-width: 130px;
+}
+
+.theme-gauge treeview.view {
+  background-color: @rg_surface;
+  color: @rg_text;
+  font-feature-settings: "tnum";
+}
+
+.theme-gauge treeview.view:selected,
+.theme-gauge treeview.view:selected:focus {
+  background-color: alpha(@rg_ok, 0.22);
+  color: @rg_text;
+}
+
+.theme-gauge treeview.view header button {
+  background-image: none;
+  background-color: @rg_surface;
+  color: @rg_muted;
+  border-color: @rg_line;
+  box-shadow: none;
+}
+
+.theme-gauge treeview.view.trough {
+  background-image: none;
+  background-color: @rg_track;
+  border: none;
+  border-radius: 3px;
+}
+
+.theme-gauge treeview.view.progressbar {
+  background-image: none;
+  background-color: @rg_ok;
+  border: none;
+  border-radius: 3px;
+}
+
+.theme-gauge #footer { border-top: 1px solid @rg_line; }
+
+.theme-gauge button {
+  background-image: none;
+  background-color: #262B34;
+  color: @rg_text;
+  border: 1px solid #343B47;
+  border-radius: 6px;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 5px 12px;
+}
+
+.theme-gauge button:hover { background-color: #2F3540; }
+
+.theme-gauge #close-button {
+  background-color: #C93B40;
+  border-color: #C93B40;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+.theme-gauge #close-button:hover { background-color: #D6464B; }
+
+.theme-gauge #close-button:disabled,
+.theme-gauge button:disabled {
+  background-color: #1E222A;
+  border-color: @rg_line;
+  color: @rg_muted;
+}
+
+.theme-gauge #close-button:disabled label,
+.theme-gauge button:disabled label { color: @rg_muted; }
+
+.theme-gauge .suggested-action {
+  background-color: #2E8A69;
+  border-color: #2E8A69;
+  color: #FFFFFF;
+}
+
+.theme-gauge .section-title {
+  font-family: "Ubuntu Condensed";
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: @rg_muted;
+}
+
+.theme-gauge scale highlight { background-color: @rg_ok; }

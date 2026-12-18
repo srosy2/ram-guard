@@ -1,0 +1,50 @@
+/* B. Calm native: follows the system theme; color appears only when memory is short. */
+
+@define-color rg_alert #A3301C;
+@define-color rg_close #C7162B;
+@define-color rg_track alpha(@theme_fg_color, 0.15);
+@define-color rg_ok @theme_selected_bg_color;
+@define-color rg_warn #E95420;
+@define-color rg_danger #C7162B;
+@define-color rg_preview #5CC8D7;
+
+.theme-calm #header {
+  border-bottom: 1px solid alpha(@theme_fg_color, 0.12);
+}
+
+.theme-calm #header.danger {
+  background-color: @rg_alert;
+  color: #FFFFFF;
+  border-left: 4px solid #FF8A65;
+}
+
+.theme-calm .title {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.theme-calm .summary,
+.theme-calm .hint,
+.theme-calm .status { color: alpha(@theme_fg_color, 0.72); }
+
+.theme-calm #header.danger .summary,
+.theme-calm #header.danger .hint { color: #FFFFFF; }
+
+.theme-calm treeview.view { font-feature-settings: "tnum"; }
+
+.theme-calm treeview.view:selected,
+.theme-calm treeview.view:selected:focus {
+  background-color: alpha(@theme_fg_color, 0.08);
+  color: @theme_fg_color;
+}
+
+.theme-calm #footer { border-top: 1px solid alpha(@theme_fg_color, 0.12); }
+
+.theme-calm #close-button:not(:disabled) {
+  background-image: none;
+  background-color: @rg_close;
+  border-color: #A0101F;
+  color: #FFFFFF;
+}
+
+.theme-calm .section-title { font-weight: bold; }

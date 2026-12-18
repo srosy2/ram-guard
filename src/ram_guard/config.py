@@ -20,6 +20,8 @@ RANGES: Dict[str, Tuple[float, float]] = {
     "snooze": (0, 86400),
 }
 
+THEMES = ("pressure", "gauge", "calm")
+
 
 @dataclass
 class Settings:
@@ -30,6 +32,7 @@ class Settings:
     psi_threshold: float = 15.0
     interval: int = 5
     snooze: int = 300
+    theme: str = THEMES[0]
 
 
 def config_path() -> str:
@@ -59,6 +62,12 @@ def load(path: Optional[str] = None) -> Settings:
             continue
         raw = section[field.name].strip()
         default = getattr(settings, field.name)
+        if isinstance(default, str):
+            if field.name == "theme" and raw not in THEMES:
+                log(f"config: unknown theme {raw!r}, using {default}")
+            else:
+                setattr(settings, field.name, raw)
+            continue
         try:
             if isinstance(default, bool):
                 value = section.getboolean(field.name)

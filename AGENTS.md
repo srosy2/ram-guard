@@ -23,9 +23,12 @@ ram-guard --list                                     # verify; closes nothing
 
 ## Working on the code
 
-- Layout: `src/ram_guard/` (package), `tests/` (pytest, no GTK needed).
-- GTK is imported only in `app.py` and `ui.py`; keep `cli.py --list`, `config`,
-  `memory`, `apps`, `killer` importable without GTK.
+- Layout: `src/ram_guard/` (package), `tests/` (pytest; `test_style.py` is
+  skipped without GTK).
+- GTK is imported only in `app.py`, `ui.py` and `style.py`; keep `cli.py --list`,
+  `config`, `memory`, `apps`, `killer` importable without GTK.
+- Themes: `src/ram_guard/themes/<name>.css` plus an entry in `style.THEMES` and
+  `config.THEMES`. Bar colors come from `@rg_*` colors defined in the CSS.
 - Checks: `ruff check src tests` and `python -m pytest`.
 - The interface is English only; there is no translation layer.
 

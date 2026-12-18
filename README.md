@@ -7,6 +7,8 @@ kills anything on its own.
 
 [Русская версия](README.ru.md)
 
+![RAM Guard list window: memory bars, ticked apps and what closing them frees](https://raw.githubusercontent.com/srosy2/ram-guard/main/docs/screenshot.png)
+
 - Runs as your normal user. No root, no system service.
 - Warning limit is configurable: 90% by default, anything from 50% to 99%.
   Optional extra triggers: swap usage and kernel memory pressure (PSI).
@@ -17,10 +19,16 @@ kills anything on its own.
 - Closes gently: SIGTERM first, SIGKILL only after 5 seconds. The window does
   not freeze while it waits.
 - Notifications with "Show apps", "Pause 1 hour" and "Don't warn again"
-  buttons; a dismissed notification comes back after 5 minutes. Works on X11
+  buttons. The notification stays until you pick one; if you close it
+  without choosing, it comes back after 30 minutes while memory is still low.
+  Readings hovering around a limit do not make it flicker: once warning, a
+  value has to drop 5 points below the limit to count as normal. Works on X11
   and Wayland.
 - Pause warnings for 1, 3 or 8 hours, or turn them off until you resume them;
   the pause survives a restart (see "Pausing warnings").
+- Ticking apps shows on the RAM bar how much closing them would free. Three
+  looks to choose from in Settings: Pressure (default), Gauge and Calm (uses
+  your system colors).
 
 ## How it differs from earlyoom, systemd-oomd and nohang
 
@@ -91,6 +99,7 @@ A running monitor picks up saved settings immediately. Settings live in
 | `psi_enabled`, `psi_threshold` | true, 15 | 1–100 % of time stalled |
 | `interval` | 5 | 1–3600 s |
 | `snooze` ("Later") | 300 | 0–86400 s |
+| `theme` | pressure | pressure, gauge, calm |
 
 ## Pausing warnings
 

@@ -230,11 +230,28 @@ class RamGuardApp(Gtk.Application):
 
     def apply_settings(self, settings: Settings) -> None:
         interval_changed = settings.interval != self.settings.interval
+        theme_changed = settings.theme != self.settings.theme
         self.settings = settings
         if interval_changed:
             self._schedule()
+        if theme_changed:
+            self._rebuild_window()
         log("settings applied")
         self.check()
+
+    def _rebuild_window(self) -> None:
+        """Themes differ in layout, so the list window is built again with the new one."""
+        from ram_guard import ui
+
+        ui.theme(self.settings.theme)
+        window = self.window
+        if window is None or window.busy:
+            return
+        visible = window.get_visible()
+        self.window = None
+        window.destroy()
+        if visible:
+            self.show_window()
 
     def reload_settings(self) -> None:
         """Re-read settings and the pause state (the CLI changes both on disk)."""

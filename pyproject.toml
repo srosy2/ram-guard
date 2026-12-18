@@ -37,6 +37,10 @@ version = { attr = "ram_guard.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+ram_guard = ["themes/*.css"]
+
 [tool.ruff]
 line-length = 110
 target-version = "py38"
