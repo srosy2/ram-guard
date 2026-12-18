@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from ram_guard import APP_ID, autostart, memory, pause  # noqa: E402
+from ram_guard import APP_ID, autostart, memory, pause, trend  # noqa: E402
 from ram_guard.config import Settings  # noqa: E402
 from ram_guard.state import log, pid_path  # noqa: E402
 
@@ -48,6 +48,7 @@ class RamGuardApp(Gtk.Application):
         self.indicator = None
         self.tray_pause_items = []
         self.timer_id: Optional[int] = None
+        self.history = trend.History()
 
     # lifecycle
 
@@ -140,6 +141,7 @@ class RamGuardApp(Gtk.Application):
 
     def _check(self) -> None:
         snap = memory.snapshot()
+        self.history.add(time.time(), snap.ram_percent, snap.ram_used)
         reasons = memory.alert_reasons(snap, self.settings, alerting=self.alerting)
         window_visible = self.window is not None and self.window.get_visible()
         if window_visible:
@@ -212,7 +214,7 @@ class RamGuardApp(Gtk.Application):
             self.window = ListWindow(self)
         snap = memory.snapshot()
         self.window.update_heading(snap, memory.alert_reasons(snap, self.settings, alerting=self.alerting))
-        self.window.refresh()
+        self.window.start_refresh()
         self.window.set_keep_above(True)  # honoured on X11 only
         self.window.present()
 
@@ -234,24 +236,22 @@ class RamGuardApp(Gtk.Application):
         self.settings = settings
         if interval_changed:
             self._schedule()
+            if self.window is not None and self.window.get_mapped():
+                self.window._start_timer()
         if theme_changed:
-            self._rebuild_window()
+            self.preview_theme(settings.theme)
         log("settings applied")
         self.check()
 
-    def _rebuild_window(self) -> None:
-        """Themes differ in layout, so the list window is built again with the new one."""
-        from ram_guard import ui
+    def preview_theme(self, name: str) -> None:
+        """Show open windows in theme `name` without saving it."""
+        from ram_guard import style
 
-        ui.theme(self.settings.theme)
-        window = self.window
-        if window is None or window.busy:
-            return
-        visible = window.get_visible()
-        self.window = None
-        window.destroy()
-        if visible:
-            self.show_window()
+        theme = style.get(name)
+        if self.window is not None:
+            self.window.set_theme(theme)
+        if self.settings_dialog is not None:
+            self.settings_dialog.set_theme(theme)
 
     def reload_settings(self) -> None:
         """Re-read settings and the pause state (the CLI changes both on disk)."""

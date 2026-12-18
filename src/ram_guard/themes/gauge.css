@@ -1,24 +1,27 @@
 /* A. Gauge: the window as an instrument panel. */
 
-@define-color rg_bg #15171C;
-@define-color rg_surface #1E222A;
-@define-color rg_line #2A2F39;
-@define-color rg_text #E6E8EB;
-@define-color rg_muted #8C94A3;
-@define-color rg_track #2A2F39;
-@define-color rg_ok #3FB68B;
-@define-color rg_warn #E8A33D;
-@define-color rg_danger #E5484D;
-@define-color rg_preview #5CC8D7;
+@define-color gauge_bg #15171C;
+@define-color gauge_surface #1E222A;
+@define-color gauge_line #2A2F39;
+@define-color gauge_text #E6E8EB;
+@define-color gauge_muted #8C94A3;
+@define-color gauge_track #2A2F39;
+@define-color gauge_ok #3FB68B;
+@define-color gauge_warn #E8A33D;
+@define-color gauge_danger #E5484D;
+@define-color gauge_preview #5CC8D7;
+@define-color gauge_spark #5CC8D7;
+@define-color gauge_limit #E8A33D;
+@define-color gauge_growing #E8A33D;
 
 .theme-gauge {
-  background-color: @rg_bg;
-  color: @rg_text;
+  background-color: @gauge_bg;
+  color: @gauge_text;
   font-family: Ubuntu;
 }
 
 .theme-gauge #header {
-  border-bottom: 1px solid @rg_line;
+  border-bottom: 1px solid @gauge_line;
 }
 
 .theme-gauge .title {
@@ -26,17 +29,17 @@
   font-weight: bold;
 }
 
-.theme-gauge #header.danger .title { color: @rg_danger; }
+.theme-gauge #header.danger .title { color: @gauge_danger; }
 
 .theme-gauge .summary,
 .theme-gauge .hint,
-.theme-gauge .status { color: @rg_muted; }
+.theme-gauge .status { color: @gauge_muted; }
 
 .theme-gauge .meter-caption {
   font-family: "Ubuntu Condensed";
   font-size: 13px;
   letter-spacing: 1px;
-  color: @rg_muted;
+  color: @gauge_muted;
   min-width: 44px;
 }
 
@@ -47,56 +50,57 @@
   min-width: 70px;
 }
 
-.theme-gauge .meter-value.ok { color: @rg_ok; }
-.theme-gauge .meter-value.warn { color: @rg_warn; }
-.theme-gauge .meter-value.danger { color: @rg_danger; }
+.theme-gauge .meter-value.ok { color: @gauge_ok; }
+.theme-gauge .meter-value.warn { color: @gauge_warn; }
+.theme-gauge .meter-value.danger { color: @gauge_danger; }
 
+.theme-gauge .spark-label,
 .theme-gauge .meter-detail {
   font-family: "Ubuntu Mono";
-  color: @rg_muted;
+  color: @gauge_muted;
   min-width: 130px;
 }
 
 .theme-gauge treeview.view {
-  background-color: @rg_surface;
-  color: @rg_text;
+  background-color: @gauge_surface;
+  color: @gauge_text;
   font-feature-settings: "tnum";
 }
 
 .theme-gauge treeview.view:selected,
 .theme-gauge treeview.view:selected:focus {
-  background-color: alpha(@rg_ok, 0.22);
-  color: @rg_text;
+  background-color: alpha(@gauge_ok, 0.22);
+  color: @gauge_text;
 }
 
 .theme-gauge treeview.view header button {
   background-image: none;
-  background-color: @rg_surface;
-  color: @rg_muted;
-  border-color: @rg_line;
+  background-color: @gauge_surface;
+  color: @gauge_muted;
+  border-color: @gauge_line;
   box-shadow: none;
 }
 
 .theme-gauge treeview.view.trough {
   background-image: none;
-  background-color: @rg_track;
+  background-color: @gauge_track;
   border: none;
   border-radius: 3px;
 }
 
 .theme-gauge treeview.view.progressbar {
   background-image: none;
-  background-color: @rg_ok;
+  background-color: @gauge_ok;
   border: none;
   border-radius: 3px;
 }
 
-.theme-gauge #footer { border-top: 1px solid @rg_line; }
+.theme-gauge #footer { border-top: 1px solid @gauge_line; }
 
 .theme-gauge button {
   background-image: none;
   background-color: #262B34;
-  color: @rg_text;
+  color: @gauge_text;
   border: 1px solid #343B47;
   border-radius: 6px;
   box-shadow: none;
@@ -118,12 +122,12 @@
 .theme-gauge #close-button:disabled,
 .theme-gauge button:disabled {
   background-color: #1E222A;
-  border-color: @rg_line;
-  color: @rg_muted;
+  border-color: @gauge_line;
+  color: @gauge_muted;
 }
 
 .theme-gauge #close-button:disabled label,
-.theme-gauge button:disabled label { color: @rg_muted; }
+.theme-gauge button:disabled label { color: @gauge_muted; }
 
 .theme-gauge .suggested-action {
   background-color: #2E8A69;
@@ -135,7 +139,7 @@
   font-family: "Ubuntu Condensed";
   font-size: 13px;
   letter-spacing: 1px;
-  color: @rg_muted;
+  color: @gauge_muted;
 }
 
-.theme-gauge scale highlight { background-color: @rg_ok; }
+.theme-gauge scale highlight { background-color: @gauge_ok; }

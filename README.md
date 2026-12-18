@@ -28,7 +28,13 @@ kills anything on its own.
   the pause survives a restart (see "Pausing warnings").
 - Ticking apps shows on the RAM bar how much closing them would free. Three
   looks to choose from in Settings: Pressure (default), Gauge and Calm (uses
-  your system colors).
+  your system colors); the window changes as soon as you pick one.
+- The list updates by itself while the window is open and keeps your ticks.
+  Click a column header to sort. Apps whose memory keeps growing are marked
+  with their rate, e.g. "+300 MB/min". A small graph shows RAM over the last
+  10 minutes against your limit.
+- Keys: Space ticks the current row, Delete closes the ticked apps,
+  Ctrl+R or F5 refreshes, Esc hides the window until later.
 
 ## How it differs from earlyoom, systemd-oomd and nohang
 

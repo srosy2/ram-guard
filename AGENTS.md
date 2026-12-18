@@ -28,7 +28,11 @@ ram-guard --list                                     # verify; closes nothing
 - GTK is imported only in `app.py`, `ui.py` and `style.py`; keep `cli.py --list`,
   `config`, `memory`, `apps`, `killer` importable without GTK.
 - Themes: `src/ram_guard/themes/<name>.css` plus an entry in `style.THEMES` and
-  `config.THEMES`. Bar colors come from `@rg_*` colors defined in the CSS.
+  `config.THEMES`. All themes are loaded at once and switched by the
+  `theme-<name>` style class, so every `@define-color` must be prefixed
+  `<name>_` (bars and the graph look up `<name>_ok`, `_track`, `_spark`, ...).
+- Collecting the app list reads PSS for every process (a few hundred ms);
+  keep it off the GTK main thread (`ListWindow.start_refresh`).
 - Checks: `ruff check src tests` and `python -m pytest`.
 - The interface is English only; there is no translation layer.
 

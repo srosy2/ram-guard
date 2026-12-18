@@ -1,5 +1,6 @@
 import pytest
 
+from ram_guard import apps
 from ram_guard.apps import parse_cgroup, skipped_name, unescape_unit
 
 USER = "/user.slice/user-1000.slice/user@1000.service"
@@ -52,3 +53,15 @@ def test_skipped_names():
     assert skipped_name("gsd-power")
     assert skipped_name("gnome-keyring-daemon")
     assert not skipped_name("firefox")
+
+
+def test_desktop_entry_reads_name_and_icon(xdg, monkeypatch):
+    monkeypatch.setattr(apps, "_entry_cache", {})
+    folder = xdg / "xdg_data_home" / "applications"
+    folder.mkdir(parents=True)
+    (folder / "org.example.Viewer.desktop").write_text(
+        "[Desktop Entry]\nName=Viewer\nIcon=org.example.Viewer\nExec=viewer\n", encoding="utf-8"
+    )
+    assert apps.desktop_entry("org.example.Viewer") == ("Viewer", "org.example.Viewer")
+    assert apps.desktop_name("org.example.Viewer") == "Viewer"
+    assert apps.desktop_entry("org.example.Missing") == (None, None)

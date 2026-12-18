@@ -41,6 +41,7 @@ class App:
     pids: List[int] = field(default_factory=list)
     memory: int = 0
     swap: int = 0
+    icon: str = ""  # icon name or path from the .desktop file
 
 
 def unescape_unit(text: str) -> str:
@@ -140,14 +141,14 @@ def _application_dirs() -> List[str]:
     return [os.path.join(d, "applications") for d in [data_home, *data_dirs, *extra] if d]
 
 
-_name_cache: Dict[str, Optional[str]] = {}
+_entry_cache: Dict[str, Tuple[Optional[str], Optional[str]]] = {}
 
 
-def desktop_name(app_id: str) -> Optional[str]:
-    """`Name=` from the application's .desktop file, if one is installed."""
-    if app_id in _name_cache:
-        return _name_cache[app_id]
-    name = None
+def desktop_entry(app_id: str) -> Tuple[Optional[str], Optional[str]]:
+    """(`Name=`, `Icon=`) from the application's .desktop file, if one is installed."""
+    if app_id in _entry_cache:
+        return _entry_cache[app_id]
+    name = icon = None
     for directory in _application_dirs():
         path = os.path.join(directory, app_id + ".desktop")
         if not os.path.isfile(path):
@@ -156,12 +157,17 @@ def desktop_name(app_id: str) -> Optional[str]:
         try:
             parser.read(path, encoding="utf-8")
             name = parser.get("Desktop Entry", "Name", fallback=None)
+            icon = parser.get("Desktop Entry", "Icon", fallback=None)
         except (configparser.Error, UnicodeDecodeError):
-            name = None
+            name = icon = None
         if name:
             break
-    _name_cache[app_id] = name
-    return name
+    _entry_cache[app_id] = (name, icon)
+    return name, icon
+
+
+def desktop_name(app_id: str) -> Optional[str]:
+    return desktop_entry(app_id)[0]
 
 
 def _is_self(pid: int, name: str, proc: psutil.Process) -> bool:
@@ -227,7 +233,9 @@ def collect_apps(limit: int = APP_LIMIT, use_pss: bool = True) -> List[App]:
             group = App(key=key, name="")
             groups[key] = group
         if app_id and not group.name:
-            group.name = desktop_name(app_id) or ""
+            name, icon = desktop_entry(app_id)
+            group.name = name or ""
+            group.icon = icon or group.icon
         if app_id and not group.name and key not in fallback_label:
             fallback_label[key] = app_id
         group.pids.append(pid)

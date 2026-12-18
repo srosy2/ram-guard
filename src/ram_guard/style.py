@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 import gi
 
@@ -34,7 +33,7 @@ THEMES = {
 }
 assert tuple(THEMES) == config.THEMES
 
-_provider: Optional[Gtk.CssProvider] = None
+_installed = False
 
 
 def get(name: str) -> Theme:
@@ -51,14 +50,21 @@ def load(theme: Theme) -> Gtk.CssProvider:
     return provider
 
 
-def apply(theme: Theme) -> None:
-    """Replace the current theme's CSS for the whole screen."""
-    global _provider
+def install() -> None:
+    """Load every theme once. Rules are scoped by `.theme-<name>` and colors are
+    prefixed with the theme name, so switching a theme is only a style class change."""
+    global _installed
     screen = Gdk.Screen.get_default()
-    if screen is None:
+    if _installed or screen is None:
         return
-    provider = load(theme)
-    if _provider is not None:
-        Gtk.StyleContext.remove_provider_for_screen(screen, _provider)
-    Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    _provider = provider
+    for theme in THEMES.values():
+        Gtk.StyleContext.add_provider_for_screen(screen, load(theme), Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _installed = True
+
+
+def set_class(widget: Gtk.Widget, theme: Theme) -> None:
+    context = widget.get_style_context()
+    for name in THEMES:
+        if name != theme.name:
+            context.remove_class(f"theme-{name}")
+    context.add_class(f"theme-{theme.name}")
