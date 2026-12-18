@@ -14,6 +14,10 @@ PSI_PATH = "/proc/pressure/memory"
 # when RAM is also getting tight or the system is already waiting for memory.
 SWAP_RAM_GATE = 80.0
 SWAP_PSI_GATE = 1.0
+# Once warning, a reading must drop this far below a limit to count as normal again,
+# so values hovering around the limit do not switch the warning on and off.
+HYSTERESIS = 5.0
+PSI_HYSTERESIS = 0.5
 
 
 @dataclass
@@ -63,28 +67,34 @@ def snapshot(psi_path: str = PSI_PATH) -> Snapshot:
     )
 
 
-def swap_is_risky(snap: Snapshot, settings: Settings) -> bool:
-    ram_gate = min(SWAP_RAM_GATE, settings.ram_threshold)
-    stalled = snap.psi_some_avg10 is not None and snap.psi_some_avg10 >= SWAP_PSI_GATE
+def swap_is_risky(snap: Snapshot, settings: Settings, alerting: bool = False) -> bool:
+    ram_gate = min(SWAP_RAM_GATE, settings.ram_threshold) - (HYSTERESIS if alerting else 0)
+    psi_gate = SWAP_PSI_GATE * (PSI_HYSTERESIS if alerting else 1)
+    stalled = snap.psi_some_avg10 is not None and snap.psi_some_avg10 >= psi_gate
     return snap.ram_percent >= ram_gate or stalled
 
 
-def alert_reasons(snap: Snapshot, settings: Settings) -> List[str]:
-    """Human-readable reasons to warn; empty list means everything is fine."""
+def alert_reasons(snap: Snapshot, settings: Settings, alerting: bool = False) -> List[str]:
+    """Human-readable reasons to warn; empty list means everything is fine.
+
+    alerting: a warning is already active, so limits are lowered by the hysteresis.
+    """
+    margin = HYSTERESIS if alerting else 0.0
+    psi_factor = PSI_HYSTERESIS if alerting else 1.0
     reasons = []
-    if snap.ram_percent > settings.ram_threshold:
+    if snap.ram_percent > settings.ram_threshold - margin:
         reasons.append("RAM is {percent:.0f}% full".format(percent=snap.ram_percent))
     if (
         settings.swap_enabled
         and snap.swap_total > 0
-        and snap.swap_percent > settings.swap_threshold
-        and swap_is_risky(snap, settings)
+        and snap.swap_percent > settings.swap_threshold - margin
+        and swap_is_risky(snap, settings, alerting)
     ):
         reasons.append("Swap is {percent:.0f}% full".format(percent=snap.swap_percent))
     if (
         settings.psi_enabled
         and snap.psi_some_avg10 is not None
-        and snap.psi_some_avg10 > settings.psi_threshold
+        and snap.psi_some_avg10 > settings.psi_threshold * psi_factor
     ):
         reasons.append(
             "System is stalled on memory {percent:.0f}% of the time".format(

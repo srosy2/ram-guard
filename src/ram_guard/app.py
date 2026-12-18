@@ -18,6 +18,7 @@ from ram_guard.state import log, pid_path  # noqa: E402
 
 NOTIFICATION_ID = "memory"
 HOUR = 3600
+REMIND_AFTER = 30 * 60
 
 
 def _load_indicator():
@@ -39,6 +40,7 @@ class RamGuardApp(Gtk.Application):
         self.open_settings = open_settings
         self.paused_until = pause.load()
         self.renotify_at = 0.0
+        self.notified = False
         self.alerting = False
         self.first_activation = True
         self.window = None
@@ -138,25 +140,28 @@ class RamGuardApp(Gtk.Application):
 
     def _check(self) -> None:
         snap = memory.snapshot()
-        reasons = memory.alert_reasons(snap, self.settings)
+        reasons = memory.alert_reasons(snap, self.settings, alerting=self.alerting)
         window_visible = self.window is not None and self.window.get_visible()
         if window_visible:
             self.window.update_heading(snap, reasons)
         if not reasons:
+            # The notification stays until the user picks an option in it.
             if self.alerting:
-                self.withdraw_notification(NOTIFICATION_ID)
                 self.alerting = False
                 log("memory back to normal")
             return
-        now = time.time()
-        if window_visible or now < self.paused_until or now < self.renotify_at:
-            return
         if not self.alerting:
             log("alert: " + "; ".join(reasons) + f" ({memory.summary(snap)})")
-        self.alerting = True
+            self.alerting = True
+        now = time.time()
+        if window_visible or now < self.paused_until:
+            return
+        if self.notified and now < self.renotify_at:
+            return
         self._notify(snap, reasons)
-        # Re-notify after the snooze period if the notification is simply ignored.
-        self.renotify_at = now + self.settings.snooze
+        self.notified = True
+        # GNOME does not report a dismissed notification; remind rarely in case it was.
+        self.renotify_at = now + REMIND_AFTER
 
     def _notify(self, snap: memory.Snapshot, reasons) -> None:
         notification = Gio.Notification.new("Memory is running low")
@@ -165,7 +170,7 @@ class RamGuardApp(Gtk.Application):
         notification.set_icon(Gio.ThemedIcon.new("dialog-warning"))
         notification.set_priority(Gio.NotificationPriority.URGENT)
         notification.set_default_action("app.show")
-        # GNOME shows at most three buttons; dismissing the notification acts as "Later".
+        # GNOME shows at most three buttons.
         notification.add_button("Show apps", "app.show")
         notification.add_button_with_target("Pause 1 hour", "app.pause", GLib.Variant("x", HOUR))
         notification.add_button_with_target(
@@ -176,7 +181,7 @@ class RamGuardApp(Gtk.Application):
     def pause(self, seconds: int) -> None:
         """Pause warnings; seconds < 0 means until resumed."""
         self.paused_until = pause.pause_for(seconds)
-        self.withdraw_notification(NOTIFICATION_ID)
+        self._withdraw()
         self.alerting = False
         if self.window is not None:
             self.window.hide()
@@ -193,16 +198,20 @@ class RamGuardApp(Gtk.Application):
     def is_paused(self) -> bool:
         return time.time() < self.paused_until
 
+    def _withdraw(self) -> None:
+        self.withdraw_notification(NOTIFICATION_ID)
+        self.notified = False
+
     # windows
 
     def show_window(self) -> None:
         from ram_guard.ui import ListWindow
 
-        self.withdraw_notification(NOTIFICATION_ID)
+        self._withdraw()
         if self.window is None:
             self.window = ListWindow(self)
         snap = memory.snapshot()
-        self.window.update_heading(snap, memory.alert_reasons(snap, self.settings))
+        self.window.update_heading(snap, memory.alert_reasons(snap, self.settings, alerting=self.alerting))
         self.window.refresh()
         self.window.set_keep_above(True)  # honoured on X11 only
         self.window.present()
@@ -224,7 +233,6 @@ class RamGuardApp(Gtk.Application):
         self.settings = settings
         if interval_changed:
             self._schedule()
-        self.renotify_at = 0.0
         log("settings applied")
         self.check()
 
@@ -234,7 +242,7 @@ class RamGuardApp(Gtk.Application):
 
         self.paused_until = pause.load()
         if self.is_paused():
-            self.withdraw_notification(NOTIFICATION_ID)
+            self._withdraw()
             self.alerting = False
         self._update_indicator()
         if self.window is not None and self.window.get_visible():

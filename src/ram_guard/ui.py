@@ -121,6 +121,9 @@ class ListWindow(Gtk.ApplicationWindow):
         menu.append_item(forever)
         return menu
 
+    def _reasons(self, snap: memory.Snapshot) -> List[str]:
+        return memory.alert_reasons(snap, self.app.settings, alerting=getattr(self.app, "alerting", False))
+
     def update_pause(self) -> None:
         text = pause.describe(self.app.paused_until)
         self.pause_label.set_text(text or "")
@@ -206,7 +209,7 @@ class ListWindow(Gtk.ApplicationWindow):
 
     def _on_refresh(self, _button) -> None:
         snap = memory.snapshot()
-        self.update_heading(snap, memory.alert_reasons(snap, self.app.settings))
+        self.update_heading(snap, self._reasons(snap))
         self.refresh()
         self.status.set_text("List updated.")
 
@@ -261,7 +264,7 @@ class ListWindow(Gtk.ApplicationWindow):
 
     def _refresh_all(self) -> None:
         snap = memory.snapshot()
-        self.update_heading(snap, memory.alert_reasons(snap, self.app.settings))
+        self.update_heading(snap, self._reasons(snap))
         self.refresh()
 
     def _on_closed(self, names: str, closed: List[int], failed: List[int], freed: int) -> bool:
@@ -276,7 +279,7 @@ class ListWindow(Gtk.ApplicationWindow):
         log(message)
         self._set_busy(False)
         snap = memory.snapshot()
-        self.update_heading(snap, memory.alert_reasons(snap, self.app.settings))
+        self.update_heading(snap, self._reasons(snap))
         self.refresh()
         self.status.set_text(message)
         return GLib.SOURCE_REMOVE

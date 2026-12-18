@@ -40,6 +40,26 @@ def test_full_swap_warns_when_system_is_stalled():
     assert reasons == ["Swap is 100% full"]
 
 
+def test_hysteresis_keeps_warning_near_the_limit():
+    settings = Settings()
+    assert memory.alert_reasons(snap(ram=91), settings) == ["RAM is 91% full"]
+    assert memory.alert_reasons(snap(ram=88), settings) == []
+    assert memory.alert_reasons(snap(ram=88), settings, alerting=True) == ["RAM is 88% full"]
+    assert memory.alert_reasons(snap(ram=84), settings, alerting=True) == []
+
+
+def test_hysteresis_on_swap_gate():
+    # RAM hovering around the 80% gate with full swap must not flap.
+    assert memory.alert_reasons(snap(ram=79, swap=100), Settings()) == []
+    assert memory.alert_reasons(snap(ram=79, swap=100), Settings(), alerting=True) == ["Swap is 100% full"]
+    assert memory.alert_reasons(snap(ram=74, swap=100), Settings(), alerting=True) == []
+
+
+def test_hysteresis_on_psi():
+    assert memory.alert_reasons(snap(psi=10), Settings(), alerting=True) == ["System is stalled on memory 10% of the time"]
+    assert memory.alert_reasons(snap(psi=7), Settings(), alerting=True) == []
+
+
 def test_swap_gate_follows_lower_ram_threshold():
     assert memory.alert_reasons(snap(ram=77, swap=100), Settings()) == []
     assert "Swap is 100% full" in memory.alert_reasons(snap(ram=77, swap=100), Settings(ram_threshold=75))
