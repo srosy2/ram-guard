@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work or shows wrong numbers
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and version
+      placeholder: Ubuntu 22.04
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop and session
+      description: "`gnome-shell --version` and `echo $XDG_SESSION_TYPE`"
+      placeholder: GNOME Shell 42.9, wayland
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RAM Guard version
+      description: "`ram-guard --version`"
+      placeholder: ram-guard 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: list
+    attributes:
+      label: Output of `ram-guard --list`
+      description: It closes nothing. Remove app names you do not want to share.
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "Last lines of `~/.local/state/ram-guard/ram-guard.log`"
+      render: text

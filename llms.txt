@@ -17,6 +17,16 @@ From source: `pipx install --system-site-packages git+https://github.com/srosy2/
 
 Change the limit: `ram-guard --threshold 80 --save`. Remove: `ram-guard --uninstall --purge && pipx uninstall ram-guard`.
 
+## FAQ
+
+- Why does my Linux desktop freeze when RAM is full? The kernel thrashes (keeps evicting and re-reading memory pages) long before the OOM killer acts. RAM Guard warns while the system is still responsive so the user can close something.
+- How do I get a warning before Linux runs out of memory? Install RAM Guard with autostart; it warns above 90% RAM by default (`ram-guard --threshold 80 --save` to change).
+- Ubuntu freezes when Chrome/Firefox/an IDE uses too much RAM? RAM Guard lists apps by real memory use (PSS, all browser processes as one line) and shows how much closing them frees.
+- earlyoom or systemd-oomd killed my browser or session; is there a tool that asks first? Yes, RAM Guard only warns and closes nothing until the user clicks. It can run alongside earlyoom/systemd-oomd.
+- Swap is 100% full? Normal on its own; RAM Guard warns about swap only when RAM is also nearly full or PSI shows the system waiting for memory, and can move swap back to RAM (asks for the password via polkit).
+- Root, network? No root, no system service, no network connections. About 65 MB RAM and ~0.1% CPU.
+- Tested on Ubuntu 20.04 with GNOME; needs Python 3.8+, GTK 3 and freedesktop notifications.
+
 ## Docs
 
 - [README](https://github.com/srosy2/ram-guard/blob/main/README.md): features, install, settings, uninstall

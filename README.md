@@ -1,13 +1,16 @@
 # RAM Guard
 
+**Does your Linux desktop freeze when RAM fills up?** RAM Guard warns you
+before it happens and lets you choose which apps to close.
+
 Low-memory warning for the Linux GNOME desktop. When RAM, swap or memory
 pressure crosses a limit you choose, RAM Guard shows a notification and a list
 of your applications sorted by memory. **You** decide what to close. It never
 kills anything on its own.
 
-[Русская версия](README.ru.md)
+[Русская версия](README.ru.md) · [FAQ](#faq) · [Install](#install)
 
-![RAM Guard list window: memory bars, ticked apps and what closing them frees](https://raw.githubusercontent.com/srosy2/ram-guard/main/docs/screenshot.png)
+![RAM Guard demo: RAM fills up, a warning appears, two apps are ticked and closed, memory is back to normal](https://raw.githubusercontent.com/srosy2/ram-guard/main/docs/demo.gif)
 
 - Runs as your normal user. No root, no system service.
 - Warning limit is configurable: 90% by default, anything from 50% to 99%.
@@ -161,6 +164,69 @@ sudo swapoff /swapfile && sudo fallocate -l 8G /swapfile && sudo chmod 600 /swap
 ram-guard --uninstall          # stop and remove autostart; add --purge to delete settings and log
 pipx uninstall ram-guard
 ```
+
+## FAQ
+
+### Why does my Linux desktop freeze when RAM is full?
+
+When RAM runs out, the kernel keeps evicting and re-reading memory pages
+(thrashing). Everything, including the mouse pointer, waits for the disk. The
+kernel's OOM killer only steps in when memory is completely gone, which can
+take many minutes, so people usually hold the power button and lose their work.
+RAM Guard warns while the system is still responsive, so you can close
+something yourself.
+
+### How do I get a warning before Linux runs out of memory?
+
+Install RAM Guard and turn on autostart (see [Install](#install)). By default
+it warns when RAM is above 90%; change the limit with
+`ram-guard --threshold 80 --save` or in Settings. The notification shows the
+reason, and "Show apps" opens the list of applications by memory.
+
+### Ubuntu freezes when Chrome, Firefox or an IDE uses too much RAM. What can I do?
+
+Close something before memory runs out. RAM Guard groups all browser
+processes into one line ("Google Chrome", "Firefox") with their real memory
+use (PSS), so you can see which app to close and how much it frees. If it
+keeps happening, also enable zram or a larger swap file (see [Swap](#swap)).
+
+### earlyoom or systemd-oomd killed my browser or my whole session. Is there a tool that asks first?
+
+Yes, that is what RAM Guard does: it only warns and shows a list; nothing is
+closed until you click. See [the comparison](#how-it-differs-from-earlyoom-systemd-oomd-and-nohang).
+
+### Does RAM Guard replace earlyoom or systemd-oomd?
+
+It does not have to. You can keep an automatic killer as the last line of
+defence for when you are away from the computer; RAM Guard warns earlier, at a
+limit you choose.
+
+### My swap is 100% full. Is that a problem?
+
+Not by itself: the kernel parks pages nobody uses there. It matters only when
+RAM is also nearly full or the system waits for memory, and that is when RAM
+Guard warns about swap. See [Swap](#swap) for moving swap back to RAM.
+
+### Which systems does it work on?
+
+It is built and tested on Ubuntu 20.04 with GNOME. It needs Python 3.8+,
+GTK 3 and a desktop with freedesktop notifications, so Fedora, Debian and
+other GNOME-based systems should work too; other desktops are less tested.
+[Open an issue](https://github.com/srosy2/ram-guard/issues/new/choose) if
+something does not work on yours.
+
+### Does it need root? Does it send any data?
+
+No root and no system service: it runs as your user, reads memory figures from
+`/proc` and sends signals only to the apps you tick. It makes no network
+connections. Freeing swap is the only action that asks for your password (via
+polkit).
+
+### How much memory and CPU does it use?
+
+About 65 MB of RAM. In a measured run it used 8 seconds of CPU time over
+1 hour 47 minutes (about 0.1%); a check every 5 seconds reads a few `/proc`
+files.
 
 ## For AI assistants
 
